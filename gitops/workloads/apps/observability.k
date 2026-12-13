@@ -64,6 +64,14 @@ manifests = [
             period = "24h"
           }
         }]
+        compactor = {
+          retention_enabled = True
+          delete_request_store = "filesystem"
+          working_directory = "/var/loki/compactor"
+        }
+        limits_config = {
+          retention_period = "336h"
+        }
 
       }
       singleBinary = {
