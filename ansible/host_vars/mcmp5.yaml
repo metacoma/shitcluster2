@@ -10,7 +10,7 @@ netplan_configuration:
     bridges:
       br0:
         addresses:
-        - "172.23.0.28/16"
+        - "172.23.0.48/16"
         interfaces: [ enp2s0f0 ]
       br-management:
         interfaces: [ enp2s0f0.400 ]
