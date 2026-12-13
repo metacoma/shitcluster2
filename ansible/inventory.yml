@@ -13,10 +13,10 @@ all:
       ip: &mcmp4_ip 172.24.0.13
       access_ip: *mcmp4_ip
 
-    # mcmp5:
-    #   ansible_host: mcmp5.mgmt.mansion.shitcluster.io
-    #   ip: &mcmp5_ip 172.24.0.14
-    #   access_ip: *mcmp5_ip
+    mcmp5:
+      ansible_host: mcmp5.mgmt.mansion.shitcluster.io
+      ip: &mcmp5_ip 172.24.0.14
+      access_ip: *mcmp5_ip
 
     mcmp6:
       ansible_host: mcmp6.mgmt.mansion.shitcluster.io
@@ -83,9 +83,9 @@ kube_node:
         "node.longhorn.io/create-default-disk": "config"
       node_annotations: &worker_annotations
         "node.longhorn.io/default-disks-config": "[]"
-    # mcmp5:
-    #   node_labels:
-    #     <<: *worker_labels
+    mcmp5:
+      node_labels:
+        <<: *worker_labels
     mcmp6:
       node_labels:
         <<: *worker_labels
