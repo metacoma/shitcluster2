@@ -64,6 +64,8 @@ $config['discovery_by_ip'] = true;
                             frontend = {
                                 enabled = True
                                 replicas = 1
+                                # fping needs CAP_NET_RAW; the chart exposes only the privileged flag
+                                privileged = True
                                 appUrl = "https://" + ln.ingress_host
                                 appTrustedProxies = ["10.233.64.0/18"]
                                 resources = ln.resources.frontend
@@ -71,6 +73,8 @@ $config['discovery_by_ip'] = true;
                             }
                             poller = {
                                 replicas = 1
+                                # fping needs CAP_NET_RAW; the chart exposes only the privileged flag
+                                privileged = True
                                 resources = ln.resources.poller
                                 nodeSelector = _config.nodeSelector.worker
                             }
