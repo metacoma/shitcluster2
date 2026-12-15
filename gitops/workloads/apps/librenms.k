@@ -65,7 +65,7 @@ $config['discovery_by_ip'] = true;
                                 enabled = True
                                 replicas = 1
                                 appUrl = "https://" + ln.ingress_host
-                                appTrustedProxies = ["10.233.0.0/18"]
+                                appTrustedProxies = ["10.233.64.0/18"]
                                 resources = ln.resources.frontend
                                 nodeSelector = _config.nodeSelector.worker
                             }
