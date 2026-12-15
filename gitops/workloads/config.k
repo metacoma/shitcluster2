@@ -446,6 +446,54 @@ config = {
             }
         }
     }
+    librenms = {
+        namespace = "librenms"
+        ingress_host = "librenms.mansion.metacoma.org"
+        helm = {
+            repo = "https://www.librenms.org/helm-charts"
+            chart_name = "librenms"
+            release_name = "librenms"
+            chart_version = "10.5.1"
+            app_version = "26.11.0"
+        }
+        secrets = {
+            app_key = "ref+vault://kv/librenms#app_key"
+            mysql_root_password = "ref+vault://kv/librenms#mysql_root_password"
+            mysql_password = "ref+vault://kv/librenms#mysql_password"
+        }
+        storage = {
+            rrdcached = "10Gi"
+            journal = "1Gi"
+            mysql = "8Gi"
+            redis = "1Gi"
+        }
+        resources = {
+            frontend = {
+                requests = {cpu = "200m", memory = "256Mi"}
+                limits = {cpu = "1", memory = "512Mi"}
+            }
+            poller = {
+                requests = {cpu = "500m", memory = "512Mi"}
+                limits = {cpu = "1", memory = "1Gi"}
+            }
+            rrdcached = {
+                requests = {cpu = "200m", memory = "256Mi"}
+                limits = {cpu = "1", memory = "512Mi"}
+            }
+            mysql = {
+                requests = {cpu = "500m", memory = "1Gi"}
+                limits = {cpu = "1", memory = "1.5Gi"}
+            }
+            redis = {
+                requests = {cpu = "100m", memory = "128Mi"}
+                limits = {cpu = "500m", memory = "512Mi"}
+            }
+            snmp_scanner = {
+                requests = {cpu = "100m", memory = "128Mi"}
+                limits = {cpu = "500m", memory = "512Mi"}
+            }
+        }
+    }
     longhorn = {
         namespace = "longhorn-system"
         metrics_service = "longhorn-backend"

@@ -28,6 +28,7 @@ import .apps.helm_mcp as helm_mcp
 import .apps.artifacthub_mcp as artifacthub_mcp
 import .apps.package_version_check_mcp as package_version_check_mcp
 import .apps.forgejo as forgejo
+import .apps.librenms as librenms
 import .apps.litellm as litellm
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
@@ -66,6 +67,7 @@ resources = [
     artifacthub_mcp.manifests
     package_version_check_mcp.manifests
     forgejo.manifests
+    librenms.manifests
     litellm.manifests
     mattermost.manifests
     pongbot.manifests
