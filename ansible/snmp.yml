@@ -5,7 +5,8 @@
 #   - all mcmp nodes, including control-plane (explicit override);
 #   - mcmp5 is included because the requested scope is all mcmp*;
 #   - snmpd listens only on the management IP from inventory (`ip:`);
-#   - read-only community is restricted to the management subnet.
+#   - read-only community is restricted to management subnet + Calico pod CIDR
+#     (same-node polling is not SNATed).
 #
 # The community is stored in SOPS/Vault (`vault_data.snmp.community`).
 # Import it first with `make sops_to_vault`.
@@ -39,7 +40,10 @@
     snmpd_groups:
       - name: librenms_ro
         security_model: v2c
-        security_name: librenms_ro
+        security_name: librenms_from_mgmt
+      - name: librenms_ro
+        security_model: v2c
+        security_name: librenms_from_pod
 
     snmpd_accesses:
       - group: librenms_ro
@@ -82,8 +86,11 @@
     - name: Build SNMPv2c security entries
       ansible.builtin.set_fact:
         snmpd_security_names:
-          - name: librenms_ro
+          - name: librenms_from_mgmt
             source: "172.24.0.0/24"
+            community: "{{ snmp_ro_community }}"
+          - name: librenms_from_pod
+            source: "10.233.64.0/18"
             community: "{{ snmp_ro_community }}"
       no_log: true
 
