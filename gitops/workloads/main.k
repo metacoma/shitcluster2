@@ -20,6 +20,7 @@ import .apps.mcphub as mcphub
 # import .apps.ddgs as ddgs
 import .apps.kubernetes_mcp as kubernetes_mcp
 import .apps.donsetch as donsetch
+
 # temporarily disabled: hound-mcp
 # import .apps.hound_mcp as hound_mcp
 import .apps.github_mcp as github_mcp
@@ -28,16 +29,15 @@ import .apps.helm_mcp as helm_mcp
 import .apps.artifacthub_mcp as artifacthub_mcp
 import .apps.package_version_check_mcp as package_version_check_mcp
 import .apps.forgejo as forgejo
-import .apps.librenms as librenms
 import .apps.litellm as litellm
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
+
 # disabled: pi-agent
 # import .apps.pi_agent as pi_agent
 # temporarily disabled (2026-08-09): desktop setup testing
 # import .apps.opencode_agent as opencode_agent
 # import .apps.opencode_mattermost_bridge as opencode_mattermost_bridge
-
 resources = [
     ssh_tunnel.manifests
     reflector.manifests
@@ -67,15 +67,13 @@ resources = [
     artifacthub_mcp.manifests
     package_version_check_mcp.manifests
     forgejo.manifests
-    librenms.manifests
     litellm.manifests
     mattermost.manifests
     pongbot.manifests
-    # pi_agent.manifests
-    # opencode_agent.manifests
-    # opencode_mattermost_bridge.manifests
 ]
-
+# pi_agent.manifests
+# opencode_agent.manifests
+# opencode_mattermost_bridge.manifests
 manifests.yaml_stream([
     resources
 ])
