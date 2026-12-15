@@ -455,7 +455,7 @@ config = {
             nad = "shumoku-mgmt"
         }
         helm = {
-            repo = "oci://ghcr.io/konoe-akitoshi/charts"
+            repo = "https://raw.githubusercontent.com/konoe-akitoshi/shumoku/helm-repo"
             chart_name = "shumoku"
             release_name = "shumoku"
             chart_version = "0.3.0"
