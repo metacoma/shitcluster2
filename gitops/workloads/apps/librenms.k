@@ -70,7 +70,6 @@ $config['discovery_by_ip'] = true;
                                 nodeSelector = _config.nodeSelector.worker
                             }
                             poller = {
-                                enabled = True
                                 replicas = 1
                                 resources = ln.resources.poller
                                 nodeSelector = _config.nodeSelector.worker
@@ -97,21 +96,6 @@ $config['discovery_by_ip'] = true;
                                 concurrencyPolicy = "Forbid"
                                 resources = ln.resources.snmp_scanner
                                 nodeSelector = _config.nodeSelector.worker
-                            }
-                            ingress = {
-                                enabled = True
-                                className = "nginx"
-                                hosts = [{
-                                    host = ln.ingress_host
-                                    paths = [{
-                                        path = "/"
-                                        pathType = "Prefix"
-                                    }]
-                                }]
-                                tls = [{
-                                    hosts = [ln.ingress_host]
-                                    secretName = "mansion-net-tls"
-                                }]
                             }
                         }
                         mysql = {
@@ -157,6 +141,21 @@ max_connections=100
                                 resources = ln.resources.redis
                             }
                             nodeSelector = _config.nodeSelector.worker
+                        }
+                        ingress = {
+                            enabled = True
+                            className = "nginx"
+                            hosts = [{
+                                host = ln.ingress_host
+                                paths = [{
+                                    path = "/"
+                                    pathType = "Prefix"
+                                }]
+                            }]
+                            tls = [{
+                                hosts = [ln.ingress_host]
+                                secretName = "mansion-net-tls"
+                            }]
                         }
                     })
                 }
