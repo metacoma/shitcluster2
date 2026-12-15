@@ -29,6 +29,7 @@ import .apps.helm_mcp as helm_mcp
 import .apps.artifacthub_mcp as artifacthub_mcp
 import .apps.package_version_check_mcp as package_version_check_mcp
 import .apps.forgejo as forgejo
+import .apps.shumoku as shumoku
 import .apps.litellm as litellm
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
@@ -67,10 +68,12 @@ resources = [
     artifacthub_mcp.manifests
     package_version_check_mcp.manifests
     forgejo.manifests
+    shumoku.manifests
     litellm.manifests
     mattermost.manifests
     pongbot.manifests
 ]
+
 # pi_agent.manifests
 # opencode_agent.manifests
 # opencode_mattermost_bridge.manifests

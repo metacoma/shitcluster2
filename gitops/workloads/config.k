@@ -446,6 +446,38 @@ config = {
             }
         }
     }
+    shumoku = {
+        namespace = "shumoku"
+        ingress_host = "shumoku.mansion.metacoma.org"
+        mgmt = {
+            ip = "172.24.0.251/16"
+            gateway = "172.24.0.1"
+            nad = "shumoku-mgmt"
+        }
+        helm = {
+            repo = "oci://ghcr.io/konoe-akitoshi/charts"
+            chart_name = "shumoku"
+            release_name = "shumoku"
+            chart_version = "0.3.0"
+            app_version = "0.3.0"
+        }
+        secrets = {
+            admin_password = "ref+vault://kv/shumoku#admin_password"
+        }
+        storage = {
+            size = "5Gi"
+        }
+        resources = {
+            limits = {
+                cpu = "1"
+                memory = "1Gi"
+            }
+            requests = {
+                cpu = "100m"
+                memory = "256Mi"
+            }
+        }
+    }
     longhorn = {
         namespace = "longhorn-system"
         metrics_service = "longhorn-backend"
