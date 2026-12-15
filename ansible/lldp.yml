@@ -1,0 +1,79 @@
+---
+# Install LLDP on every Kubernetes node.
+#
+# LLDP is a Layer-2 protocol, so the daemon must run on the host and see the
+# physical uplink interface (the one enslaved to br0), not inside a pod.
+#
+# Usage:
+#   make -C ansible ansible_run ANSIBLE_ARGS="lldp.yml"
+# or:
+#   ansible/.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/lldp.yml
+#
+# Verify on a node:
+#   lldpcli show neighbors
+#   lldpcli show neighbors details
+#   lldpcli show interfaces
+
+- name: Install and configure LLDP on cluster nodes
+  hosts: kube_control_plane:kube_node
+  become: true
+  gather_facts: true
+
+  vars:
+    # Physical uplink of each node (the bridge slave used by br0).
+    lldp_uplink_map:
+      mcmp2: enp8s0
+      mcmp3: enp2s0
+      mcmp4: enp3s0
+      mcmp5: enp2s0f0
+      mcmp6: enp8s0
+      mcmp7: enp6s0
+      mcmp8: enp4s0
+      mcmp9: enp3s0
+
+    lldp_uplink: "{{ lldp_uplink_map.get(inventory_hostname, '') }}"
+
+  tasks:
+    - name: Install lldpd
+      ansible.builtin.apt:
+        name: lldpd
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Ensure lldpd configuration directory exists
+      ansible.builtin.file:
+        path: /etc/lldpd.d
+        state: directory
+        mode: "0755"
+
+    - name: Configure lldpd daemon arguments
+      ansible.builtin.copy:
+        dest: /etc/default/lldpd
+        mode: "0644"
+        content: |
+          DAEMON_ARGS="{{ ('-I ' + lldp_uplink) if lldp_uplink else '' }}"
+      notify: Restart lldpd
+
+    - name: Configure LLDP timers and system name
+      ansible.builtin.copy:
+        dest: /etc/lldpd.d/10-cluster.conf
+        mode: "0644"
+        content: |
+          configure lldp tx-interval 30
+          configure lldp tx-hold 4
+          configure lldp portidsubtype ifname
+          configure system hostname {{ inventory_hostname }}
+      notify: Restart lldpd
+
+    - name: Enable and start lldpd
+      ansible.builtin.service:
+        name: lldpd
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart lldpd
+      ansible.builtin.service:
+        name: lldpd
+        state: restarted
