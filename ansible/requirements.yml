@@ -1,5 +1,7 @@
 roles:
   - name: mrlesmithjr.netplan
+  - name: chrisvanmeer.snmpd
+    version: v1.1.0
 collections:
  - name: https://github.com/kubernetes-sigs/kubespray
    type: git

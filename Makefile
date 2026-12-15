@@ -30,6 +30,16 @@ kubernetes:
 	@echo "==> Running kubespray in ansible/"
 	$(MAKE) -C ansible kubernetes 2>&1 | tee kubespray.log
 
+.PHONY: lldp
+lldp:
+	@echo "==> Installing LLDP on cluster nodes"
+	$(MAKE) -C ansible lldp 2>&1 | tee lldp.log
+
+.PHONY: snmp
+snmp:
+	@echo "==> Configuring read-only SNMPv2c on cluster nodes"
+	$(MAKE) -C ansible snmp 2>&1 | tee snmp.log
+
 LONGHORN_CHART_VERSION=1.12.0
 
 .PHONY: longhorn
@@ -223,5 +233,5 @@ vault_uninstall:
 	helm uninstall --namespace $(VAULT_NS) vault --wait
 	kubectl -n $(VAULT_NS) delete pvc --all
 
-flow: kubernetes update_kubeconfig longhorn vault sops_to_vault argocd_prepare argocd argocd_infra_app argocd_workloads_app
+flow: kubernetes lldp update_kubeconfig longhorn vault sops_to_vault snmp argocd_prepare argocd argocd_infra_app argocd_workloads_app
 	@echo DONE

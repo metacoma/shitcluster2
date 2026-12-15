@@ -46,6 +46,12 @@ ansible_ping: python_requirements
 ansible_edge_run: ansible_requirements
 	cd .. && VAULT_ADDR="$${VAULT_ADDR:-$(VAULT_ADDR)}" VAULT_TOKEN="$${VAULT_TOKEN:-$$(kubectl -n $(VAULT_NS) get secret $(VAULT_BOOTSTRAP_CONFIGMAP) -o jsonpath='{.data.root_token}' | base64 -d)}" ANSIBLE_ROLES_PATH=ansible/roles ansible/.venv/bin/ansible-playbook -i $(ANSIBLE_INVENTORY) $(EDGE_PLAYBOOK) $(ANSIBLE_ARGS)
 
+lldp:
+	ANSIBLE_HOST_KEY_CHECKING=False make ansible_run ANSIBLE_ARGS="-vv --become --become-user=root lldp.yml"
+
+snmp: ansible_requirements
+	cd .. && VAULT_ADDR="$${VAULT_ADDR:-$(VAULT_ADDR)}" VAULT_TOKEN="$${VAULT_TOKEN:-$$(kubectl -n $(VAULT_NS) get secret $(VAULT_BOOTSTRAP_CONFIGMAP) -o jsonpath='{.data.root_token}' | base64 -d)}" ansible/.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/snmp.yml $(ANSIBLE_ARGS)
+
 network:
 	make ansible_run ANSIBLE_ARGS=network.yml
 

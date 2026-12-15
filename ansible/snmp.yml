@@ -1,0 +1,91 @@
+---
+# Read-only SNMPv2c for LibreNMS on all mcmp nodes.
+#
+# Scope:
+#   - all mcmp nodes, including control-plane (explicit override);
+#   - mcmp5 is included because the requested scope is all mcmp*;
+#   - snmpd listens only on the management IP from inventory (`ip:`);
+#   - read-only community is restricted to the management subnet.
+#
+# The community is stored in SOPS/Vault (`vault_data.snmp.community`).
+# Import it first with `make sops_to_vault`.
+#
+# Usage:
+#   make -C ansible snmp
+#
+# The root `make flow` runs this after `sops_to_vault`.
+#
+
+- name: Configure read-only SNMPv2c on all mcmp nodes
+  hosts: "kube_control_plane:kube_node"
+  become: true
+  gather_facts: true
+
+  vars:
+    snmp_vault_addr: "{{ lookup('env', 'VAULT_ADDR') | default('http://172.25.1.4:8200', true) }}"
+    snmp_vault_token: "{{ lookup('env', 'VAULT_TOKEN') | default('', true) }}"
+    snmp_vault_mount: "kv"
+    snmp_vault_path: "snmp"
+    snmp_vault_key: "community"
+
+    snmpd_syslocation: "Mansion, management network"
+    snmpd_syscontact: "ops@mansion.metacoma.org"
+    snmpd_sysservices: 72
+
+    # Bind only to the node's management IP. Do not use "udp:161":
+    # that would expose snmpd on every interface.
+    snmpd_agent_address: "udp:{{ hostvars[inventory_hostname]['ip'] }}:161"
+
+    snmpd_groups:
+      - name: librenms_ro
+        security_model: v2c
+        security_name: librenms_ro
+
+    snmpd_accesses:
+      - group: librenms_ro
+        context: ""
+        security_model: any
+        security_level: noauth
+        prefix: exact
+        read: all
+        write: none
+        notif: none
+
+    snmpd_views:
+      - name: all
+        type: included
+        subtree: ".1"
+
+  pre_tasks:
+    - name: Require Vault credentials
+      ansible.builtin.assert:
+        that:
+          - snmp_vault_token | length > 0
+        fail_msg: >-
+          VAULT_TOKEN is empty. Export VAULT_TOKEN or fetch it from the
+          vault-bootstrap secret before running this playbook.
+
+    - name: Fetch SNMP community from Vault
+      ansible.builtin.set_fact:
+        snmp_ro_community: >-
+          {{
+            lookup(
+              'community.hashi_vault.vault_kv2_get',
+              snmp_vault_path,
+              engine_mount_point=snmp_vault_mount,
+              url=snmp_vault_addr,
+              token=snmp_vault_token
+            ).secret[snmp_vault_key]
+          }}
+      no_log: true
+
+    - name: Build SNMPv2c security entries
+      ansible.builtin.set_fact:
+        snmpd_security_names:
+          - name: librenms_ro
+            source: "172.24.0.0/24"
+            community: "{{ snmp_ro_community }}"
+      no_log: true
+
+  roles:
+    - role: chrisvanmeer.snmpd
