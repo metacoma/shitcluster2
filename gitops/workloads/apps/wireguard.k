@@ -16,6 +16,7 @@ peers_data = [
     {"pk": "ref+vault://kv/wireguard#peer_6_pk", "ip": "ref+vault://kv/wireguard#peer_6_ip"},
     {"pk": "ref+vault://kv/wireguard#peer_7_pk", "ip": "ref+vault://kv/wireguard#peer_7_ip"},
     {"pk": "ref+vault://kv/wireguard#peer_8_pk", "ip": "ref+vault://kv/wireguard#peer_8_ip"},
+    {"pk": "ref+vault://kv/wireguard#peer_9_pk", "ip": "ref+vault://kv/wireguard#peer_9_ip"},
 ]
 
 # Map to Helm chart client format
