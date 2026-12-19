@@ -129,6 +129,38 @@ config = {
                 chart_name = "victoria-metrics-agent"
             }
         }
+        snmp_exporter = {
+            helm = {
+                release_name = "snmp-exporter"
+                chart_version = "9.22.0"
+                app_version = "v0.31.0"
+                repo = "https://prometheus-community.github.io/helm-charts"
+                chart_name = "prometheus-snmp-exporter"
+            }
+            community = "ref+vault://kv/snmp#community"
+            scrape_interval = "30s"
+            scrape_timeout = "20s"
+            devices = {
+                openwrt = {
+                    name = "openwrt-usadba"
+                    target = "172.24.0.1"
+                    kind = "openwrt"
+                    modules = "if_mib,system"
+                }
+                mikrotik = {
+                    name = "mikrotik-switch2"
+                    target = "172.24.0.5"
+                    kind = "mikrotik"
+                    modules = "if_mib,system,hrDevice,hrStorage,mikrotik"
+                }
+                dlink = {
+                    name = "dlink-sw0"
+                    target = "172.24.0.6"
+                    kind = "dlink"
+                    modules = "if_mib,system"
+                }
+            }
+        }
         grafana = {
             helm = {
                 repo = "https://grafana.github.io/helm-charts"
