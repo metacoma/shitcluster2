@@ -7,6 +7,7 @@ import victoria_metrics_operator.v1beta1.operator_victoriametrics_com_v1beta1_vm
 
 _config = cfg.config
 mon_cfg = _config.monitoring
+snmp_config = file.read("apps/snmp_data/snmp.yml").replace("__SNMP_COMMUNITY__", mon_cfg.snmp_exporter.community)
 
 monitoring_app = lambda helm: any, values: any, sync: any -> argoproj.Application {
     #monitoring_app = lambda helm : any, values : any, sync : any -> any {
@@ -274,7 +275,80 @@ manifests = [
                     }
                 ]
             }
+            # SNMP metrics for the border routers/switch. The standalone
+            # vm-agent reads static scrape.yml (not VMServiceScrape CRs), so
+            # the scrape job lives here in extraScrapeConfigs. All targets use
+            # the single shared read-only community (vals resolves the Vault
+            # ref at render time). Each target carries its own module list in
+            # __param_module; modules are defined in apps/snmp_data/snmp.yml.
+            {
+                job_name = "snmp"
+                metrics_path = "/snmp"
+                scrape_interval = mon_cfg.snmp_exporter.scrape_interval
+                scrape_timeout = mon_cfg.snmp_exporter.scrape_timeout
+                params = {
+                    auth = ["shared_v2"]
+                }
+                static_configs = [
+                    {
+                        targets = [mon_cfg.snmp_exporter.devices.openwrt.target]
+                        labels = {
+                            device = mon_cfg.snmp_exporter.devices.openwrt.name
+                            device_type = mon_cfg.snmp_exporter.devices.openwrt.kind
+                            snmp_modules = mon_cfg.snmp_exporter.devices.openwrt.modules
+                        }
+                    }
+                    {
+                        targets = [mon_cfg.snmp_exporter.devices.mikrotik.target]
+                        labels = {
+                            device = mon_cfg.snmp_exporter.devices.mikrotik.name
+                            device_type = mon_cfg.snmp_exporter.devices.mikrotik.kind
+                            snmp_modules = mon_cfg.snmp_exporter.devices.mikrotik.modules
+                        }
+                    }
+                    {
+                        targets = [mon_cfg.snmp_exporter.devices.dlink.target]
+                        labels = {
+                            device = mon_cfg.snmp_exporter.devices.dlink.name
+                            device_type = mon_cfg.snmp_exporter.devices.dlink.kind
+                            snmp_modules = mon_cfg.snmp_exporter.devices.dlink.modules
+                        }
+                    }
+                ]
+                relabel_configs = [
+                    {
+                        source_labels = ["__address__"]
+                        target_label = "__param_target"
+                    }
+                    {
+                        source_labels = ["snmp_modules"]
+                        target_label = "__param_module"
+                    }
+                    {
+                        source_labels = ["__param_target"]
+                        target_label = "instance"
+                    }
+                    {
+                        target_label = "__address__"
+                        replacement = "${mon_cfg.snmp_exporter.helm.release_name}.${mon_cfg.namespace}.svc:9116"
+                    }
+                ]
+            }
         ]
+    }, sync={})
+    monitoring_app(mon_cfg.snmp_exporter.helm, values={
+        fullnameOverride = "snmp-exporter"
+        nodeSelector = _config.nodeSelector.worker
+        config = snmp_config
+        configmapReload.enabled = True
+        resources.requests = {
+            cpu = "50m"
+            memory = "64Mi"
+        }
+        resources.limits = {
+            cpu = "200m"
+            memory = "256Mi"
+        }
     }, sync={})
     monitoring_app(mon_cfg.grafana.helm, values={
         nodeSelector = _config.nodeSelector.worker
@@ -332,6 +406,31 @@ manifests = [
                 "litellm" = {
                     gnetId = 24965
                     revision = 2
+                    datasource = "VictoriaMetrics"
+                }
+                "snmp-mikrotik-routeros-lite" = {
+                    gnetId = 26041
+                    revision = 1
+                    datasource = "VictoriaMetrics"
+                }
+                "snmp-mikrotik-monitoring" = {
+                    gnetId = 11589
+                    revision = 3
+                    datasource = "VictoriaMetrics"
+                }
+                "snmp-interface-detail" = {
+                    gnetId = 12492
+                    revision = 4
+                    datasource = "VictoriaMetrics"
+                }
+                "snmp-exporter" = {
+                    gnetId = 21962
+                    revision = 1
+                    datasource = "VictoriaMetrics"
+                }
+                "snmp-interface-throughput" = {
+                    gnetId = 3159
+                    revision = 1
                     datasource = "VictoriaMetrics"
                 }
                 "node-exporter-full" = {
