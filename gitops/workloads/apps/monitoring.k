@@ -419,7 +419,14 @@ manifests = [
                 "snmp-mikrotik-routeros-lite" = {
                     gnetId = 26041
                     revision = 1
-                    datasource = "VictoriaMetrics"
+                    # This dashboard references ${DS_PROMETHEUS} inside datasource
+                    # objects (multi-line JSON), which the chart's string datasource
+                    # rewrite does not touch. Slice mapping rewrites the variable
+                    # globally to the VictoriaMetrics datasource UID.
+                    datasource = [{
+                        name = "DS_PROMETHEUS"
+                        value = "vm"
+                    }]
                 }
                 "snmp-mikrotik-monitoring" = {
                     gnetId = 11589
@@ -429,7 +436,12 @@ manifests = [
                 "snmp-interface-detail" = {
                     gnetId = 12492
                     revision = 4
-                    datasource = "VictoriaMetrics"
+                    # Two panels reference ${DS_PROMETHEUS} in datasource objects;
+                    # rewrite to the VictoriaMetrics datasource UID.
+                    datasource = [{
+                        name = "DS_PROMETHEUS"
+                        value = "vm"
+                    }]
                 }
                 "snmp-exporter" = {
                     gnetId = 21962
