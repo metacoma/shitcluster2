@@ -21,6 +21,21 @@ _librechat_yaml = yaml.encode({
         disabled = False
         personalize = True
     }
+    modelSpecs = {
+        list = [
+            {
+                name = "deepseek-v4.1-flash"
+                label = "DeepSeek V4.1 Flash"
+                description = "Maya DeepSeek V4.1 Flash via LiteLLM"
+                group = "LiteLLM"
+                default = True
+                preset = {
+                    endpoint = "LiteLLM"
+                    model = "openai/deepseek-v4.1-flash"
+                }
+            }
+        ]
+    }
     endpoints = {
         custom = [
             {
