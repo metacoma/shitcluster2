@@ -1020,23 +1020,15 @@ _code_worker_pvc = k8s.PersistentVolumeClaim {
     }
 }
 
-_code_worker_env_cm = k8s.ConfigMap {
-    metadata = {
-        name = lc.worker.name + "-env"
-        namespace = _ns
-    }
-    data = {
-        "primary.yaml" = """name: primary
-root: /data/workspaces
-"""
-    }
-}
-
 _code_worker_script = """set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update >/dev/null
 apt-get install -y --no-install-recommends git ca-certificates bubblewrap socat ripgrep jq >/dev/null
-mkdir -p /data/workspaces /data/config
+umask 077
+mkdir -p /data/workspaces /data/config/environments
+chmod 700 /data/config /data/config/environments /data/workspaces
+printf 'name: primary\nroot: /data/workspaces\n' > /data/config/environments/primary.yaml
+chmod 600 /data/config/environments/primary.yaml
 if [ ! -d /data/source/.git ]; then
   git clone --depth 1 --branch v1.29.2 https://github.com/LibreChat-AI/code-interpreter.git /data/source
 fi
@@ -1053,7 +1045,7 @@ fi
 export LIBRECHAT_CODE_URL="https://codeapi-bridge.mansion.metacoma.org/v1"
 export LIBRECHAT_CODE_WORKER_ID="k8s-local"
 export LIBRECHAT_CODE_IDENTITY_FILE="/data/config/identity.json"
-exec librechat-code run --environment /data/environments/primary.yaml
+exec librechat-code run --environment /data/config/environments/primary.yaml
 """
 
 _code_worker_deployment = {
@@ -1104,21 +1096,12 @@ _code_worker_deployment = {
                             name = "data"
                             mountPath = "/data"
                         }
-                        {
-                            name = "env"
-                            mountPath = "/data/environments"
-                            readOnly = True
-                        }
                     ]
                 }]
                 volumes = [
                     {
                         name = "data"
                         persistentVolumeClaim = {claimName = lc.worker.name + "-data"}
-                    }
-                    {
-                        name = "env"
-                        configMap = {name = lc.worker.name + "-env"}
                     }
                 ]
             }
@@ -1151,6 +1134,5 @@ manifests = [_namespace] + [
     _librechat_admin_ingress
     _codeapi_stateful_ingress
     _code_worker_pvc
-    _code_worker_env_cm
     _code_worker_deployment
 ]
