@@ -352,6 +352,14 @@ manifests = [
     }, sync={})
     monitoring_app(mon_cfg.grafana.helm, values={
         nodeSelector = _config.nodeSelector.worker
+        # Grafana mounts a RWO Longhorn PVC. The chart default RollingUpdate
+        # (maxSurge 25%) starts a second pod on another node, which cannot
+        # attach the volume while the old pod holds it (Multi-Attach error),
+        # deadlocking every Grafana rollout. Recreate terminates the old pod
+        # before creating the new one.
+        deploymentStrategy = {
+            type = "Recreate"
+        }
         adminUser = "ref+vault://kv/grafana#adminUser"
         adminPassword = "ref+vault://kv/grafana#adminPassword"
         image.tag = mon_cfg.grafana.helm.app_version
