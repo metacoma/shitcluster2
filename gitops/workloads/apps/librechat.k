@@ -21,6 +21,24 @@ _librechat_yaml = yaml.encode({
         disabled = False
         personalize = True
     }
+    mcpSettings = {
+        allowedAddresses = [lc.browsermcp_mcp_allowed_address]
+    }
+    mcpServers = {
+        browsermcp = {
+            title = "Browser MCP"
+            description = "Local Google Chrome browser control via Browser MCP extension"
+            type = "streamable-http"
+            url = lc.browsermcp_mcp_url
+            headers = {
+                Authorization = "Bearer \${BROWSERMCP_MCP_TOKEN}"
+            }
+            requiresOAuth = False
+            timeout = 120000
+            initTimeout = 60000
+            serverInstructions = "Use the browser tool to control the user's Chrome browser. Commands are one per line; reads print their output."
+        }
+    }
     modelSpecs = {
         list = [
             {
@@ -111,6 +129,7 @@ _librechat_secret = k8s.Secret {
         LITELLM_API_KEY = lc.litellm_api_key
         CODEAPI_JWT_PRIVATE_KEY_BASE64 = lc.codeapi_jwt_private_key_base64
         CODEAPI_BRIDGE_TOKEN = lc.codeapi_bridge_token
+        BROWSERMCP_MCP_TOKEN = lc.browsermcp_mcp_token
     }
 }
 
