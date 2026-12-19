@@ -520,12 +520,79 @@ config = {
         ingress_host = "litellm.mansion.metacoma.org"
         master_key = "ref+vault://kv/litellm#master_key"
         backend_host = "mcmp10.mgmt.mansion.shitcluster.io"
+        # Project Maya server on mcmp10 (port 8081, api_key from ~/project-maya)
+        maya_api_key = "ref+vault://kv/maya#api_key"
         helm = {
             repo = "oci://ghcr.io/berriai/litellm-helm"
             chart_name = "litellm"
             release_name = "litellm"
             chart_version = "1.95.0"
             app_version = "1.95.0"
+        }
+    }
+    librechat = {
+        namespace = "librechat"
+        ingress_host = "librechat.mansion.metacoma.org"
+        admin_ingress_host = "librechat-admin.mansion.metacoma.org"
+        codeapi_bridge_ingress_host = "codeapi-bridge.mansion.metacoma.org"
+        litellm_base_url = "http://litellm.ai.svc.cluster.local:4000/v1"
+        litellm_api_key = "ref+vault://kv/litellm#master_key"
+        creds_key = "ref+vault://kv/librechat#creds_key"
+        creds_iv = "ref+vault://kv/librechat#creds_iv"
+        jwt_secret = "ref+vault://kv/librechat#jwt_secret"
+        jwt_refresh_secret = "ref+vault://kv/librechat#jwt_refresh_secret"
+        meili_master_key = "ref+vault://kv/librechat#meili_master_key"
+        mongo_password = "ref+vault://kv/librechat#mongo_password"
+        redis_password = "ref+vault://kv/librechat#redis_password"
+        postgres_password = "ref+vault://kv/librechat#postgres_password"
+        admin_panel_session_secret = "ref+vault://kv/librechat#admin_panel_session_secret"
+        codeapi_internal_service_token = "ref+vault://kv/librechat#codeapi_internal_service_token"
+        codeapi_egress_grant_secret = "ref+vault://kv/librechat#codeapi_egress_grant_secret"
+        codeapi_execution_manifest_private_key = "ref+vault://kv/librechat#codeapi_execution_manifest_private_key"
+        codeapi_execution_manifest_public_key = "ref+vault://kv/librechat#codeapi_execution_manifest_public_key"
+        codeapi_jwt_private_key_base64 = "ref+vault://kv/librechat#codeapi_jwt_private_key_base64"
+        codeapi_jwt_public_key = "ref+vault://kv/librechat#codeapi_jwt_public_key"
+        codeapi_bridge_token = "ref+vault://kv/librechat#codeapi_bridge_token"
+        minio_root_password = "ref+vault://kv/librechat#minio_root_password"
+        codeapi_jwt_kid = "lc-codeapi-2026-05"
+        codeapi_image_tag = "sha-fb8005533a764ac515666fd147b83ce04b103107"
+        codeapi_bridge_worker_id = "k8s-local"
+        worker_image = "node:24.22.1-bookworm"
+        worker_code_ref = "v1.29.2"
+        helm = {
+            repo = "oci://ghcr.io/librechat-ai/librechat-chart/librechat"
+            chart_name = "librechat"
+            release_name = "librechat"
+            chart_version = "3.2.4"
+            app_version = "v0.8.9"
+        }
+        codeapi_chart = {
+            repo_url = "https://github.com/metacoma/shitcluster2.git"
+            path = "gitops/workloads/charts/codeapi"
+            chart_version = "0.3.3"
+        }
+        admin_panel = {
+            name = "librechat-admin-panel"
+            image = "ghcr.io/librechat-ai/librechat-admin-panel:1.1.0"
+            port = 3000
+        }
+        worker = {
+            name = "librechat-code-worker"
+            workspace_size = "10Gi"
+        }
+        rag = {
+            image = {registry = "registry.librechat.ai", repository = "librechat-ai/librechat-rag-api-dev", tag = "v0.9.2"}
+            embeddings_provider = "huggingface"
+            embeddings_model = "sentence-transformers/all-MiniLM-L6-v2"
+            hf_cache_size = "2Gi"
+        }
+        storage = {
+            librechat_images = "10Gi"
+            mongodb = "10Gi"
+            meilisearch = "5Gi"
+            redis = "2Gi"
+            postgres = "5Gi"
+            minio = "5Gi"
         }
     }
     external = {
