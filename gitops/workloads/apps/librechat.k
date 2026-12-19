@@ -1002,8 +1002,8 @@ if [ ! -d /data/source/.git ]; then
   git clone --depth 1 --branch v1.29.2 https://github.com/LibreChat-AI/code-interpreter.git /data/source
 fi
 cd /data/source/packages/code
-if [ ! -d node_modules ]; then
-  npm ci
+if [ ! -d node_modules/typescript ]; then
+  npm ci --include=dev
 fi
 npm run build
 npm link >/dev/null
@@ -1044,7 +1044,7 @@ _code_worker_deployment = {
                     command = ["/bin/bash", "-c", _code_worker_script]
                     env = [
                         {name = "HOME", value = "/root"}
-                        {name = "NODE_ENV", value = "production"}
+                        {name = "NODE_ENV", value = "development"}
                     ]
                     securityContext = {
                         allowPrivilegeEscalation = True
