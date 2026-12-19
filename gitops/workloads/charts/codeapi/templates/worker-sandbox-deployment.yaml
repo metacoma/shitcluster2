@@ -385,7 +385,8 @@ spec:
           {{- end }}
           {{- if .Values.workerSandbox.kvmEnabled }}
           securityContext:
-            privileged: false
+            privileged: {{ default false .Values.workerSandbox.sandboxRunner.privileged }}
+            {{- if not .Values.workerSandbox.sandboxRunner.privileged }}
             {{- if and .Values.workerSandbox.seccomp .Values.workerSandbox.seccomp.enabled }}
             seccompProfile:
               type: Localhost
@@ -393,6 +394,7 @@ spec:
             {{- else }}
             seccompProfile:
               type: RuntimeDefault
+            {{- end }}
             {{- end }}
           {{- else }}
           securityContext:
