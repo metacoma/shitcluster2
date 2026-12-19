@@ -68,6 +68,24 @@ manifests = [
             }
         }
     }, sync={})
+    monitoring_app(mon_cfg.smartctl_exporter.helm, values={
+        # DaemonSet must cover every node (workers + control-plane). The chart's
+        # default tolerations already allow NoSchedule taints; do not pin to workers.
+        fullnameOverride = "smartctl-exporter"
+        service = {
+            port = 9633
+        }
+        resources = {
+            requests = {
+                cpu = "50m"
+                memory = "64Mi"
+            }
+            limits = {
+                cpu = "200m"
+                memory = "256Mi"
+            }
+        }
+    }, sync={})
     monitoring_app(mon_cfg.blackbox_exporter.helm, values={
         nodeSelector = _config.nodeSelector.worker
         service.annotations = {
@@ -129,6 +147,22 @@ manifests = [
                             'type="traceback"'
                         ]
                     }
+                    {
+                        receiver = "disk-traceback"
+                        matchers = [
+                            'alert_group="disk"'
+                        ]
+                        group_by = [
+                            "alertname"
+                            "severity"
+                            "node"
+                            "device"
+                            "mountpoint"
+                        ]
+                        group_wait = "30s"
+                        group_interval = "5m"
+                        repeat_interval = "4h"
+                    }
                 ]
             }
             receivers = [
@@ -159,6 +193,31 @@ manifests = [
 • {{ (index .Alerts 0).Annotations.summary }}
 
 *Traceback*
+```{{ (index .Alerts 0).Annotations.description }}```
+"""
+                            parse_mode = "Markdown"
+                            send_resolved = False
+                        }
+                    ]
+                }
+                {
+                    name = "disk-traceback"
+                    telegram_configs = [
+                        {
+                            bot_token_file = "/etc/secrets/telegram_bot_token"
+                            chat_id = mon_cfg.notifications.telegram.chat_id
+                            message = r"""
+💾 *{{ .CommonLabels.alertname }}*  ({{ .CommonLabels.severity }})
+
+*Where*
+• node: `{{ .CommonLabels.node }}`
+{{ if .CommonLabels.device }}• device: `{{ .CommonLabels.device }}`
+{{ end }}{{ if .CommonLabels.mountpoint }}• mountpoint: `{{ .CommonLabels.mountpoint }}`
+{{ end }}
+*What*
+• {{ (index .Alerts 0).Annotations.summary }}
+
+*Details*
 ```{{ (index .Alerts 0).Annotations.description }}```
 """
                             parse_mode = "Markdown"
@@ -239,14 +298,76 @@ manifests = [
                     targets = ["${_config.longhorn.metrics_service}.${_config.longhorn.namespace}:${_config.longhorn.metrics_port}"]
                 }]
             }
+            # SMART/disk health metrics from the smartctl-exporter DaemonSet.
+            # A dedicated job (rather than prometheus.io/scrape annotations) lets us
+            # set instance=<node name>, so the ready-made SMARTctl dashboard's node
+            # selector shows host names instead of pod IPs.
+            {
+                job_name = "smartctl-exporter"
+                metrics_path = "/metrics"
+                scrape_interval = "60s"
+                scrape_timeout = "30s"
+                kubernetes_sd_configs = [{ role = "endpointslices" }]
+                relabel_configs = [
+                    {
+                        source_labels = ["__meta_kubernetes_service_name"]
+                        regex = "smartctl-exporter"
+                        action = "keep"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_pod_container_init"]
+                        regex = "true"
+                        action = "drop"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_pod_container_port_number"]
+                        regex = "9633"
+                        action = "keep"
+                    }
+                    {
+                        source_labels = ["__address__"]
+                        regex = "([^:]+)(?::[0-9]+)?"
+                        replacement = "$1:9633"
+                        target_label = "__address__"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_pod_node_name"]
+                        target_label = "instance"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_pod_node_name"]
+                        target_label = "node"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_pod_name"]
+                        target_label = "pod"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_pod_container_name"]
+                        target_label = "container"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_namespace"]
+                        target_label = "namespace"
+                    }
+                    {
+                        source_labels = ["__meta_kubernetes_service_name"]
+                        target_label = "service"
+                    }
+                    {
+                        target_label = "job"
+                        replacement = "smartctl-exporter"
+                    }
+                ]
+            }
             # VLESS endpoint reachability: TCP probe through the blackbox exporter
             # (tcp_connect module added above). Emits probe_success for the REALITY
             # server the tunnel dials; losing it is the outage that motivated this
             # work. This vm-agent is the victoria-metrics-agent HELM chart with a
             # static scrape.yml, so it reads extraScrapeConfigs here (NOT the
             # operator's VMServiceScrape CRs). Address sourced from config.k.
-            # NOTE: alerting on probe_success==0 needs a rules engine; there is no
-            # vmalert in this cluster yet (see the reliability note in the PR).
+            # The VMRule below is evaluated by the VMAlert CR declared at the end
+            # of this file; it notifies the existing Alertmanager service.
             {
                 job_name = "vless-tcp"
                 metrics_path = "/probe"
@@ -509,6 +630,26 @@ manifests = [
                     revision = 39
                     datasource = "VictoriaMetrics"
                 }
+                "smartctl-exporter" = {
+                    gnetId = 22604
+                    revision = 4
+                    # Panels reference ${DS_PROMETHEUS} in datasource objects;
+                    # rewrite to the VictoriaMetrics datasource UID.
+                    datasource = [{
+                        name = "DS_PROMETHEUS"
+                        value = "vm"
+                    }]
+                }
+                "node-mdadm" = {
+                    gnetId = 12768
+                    revision = 13
+                    # Old-style string datasource ${DS_VMC_PRODUCTION};
+                    # rewrite to the VictoriaMetrics datasource UID.
+                    datasource = [{
+                        name = "DS_VMC_PRODUCTION"
+                        value = "vm"
+                    }]
+                }
             }
         }
         datasources = {
@@ -770,6 +911,471 @@ manifests = [
                     }
                 ]
             }]
+        }
+    }
+    # Disk health/errors alerts. Labels alert_group=disk route these alerts to
+    # the disk-traceback Telegram receiver in Alertmanager.
+    {
+        "apiVersion" = "operator.victoriametrics.com/v1beta1"
+        "kind" = "VMRule"
+        "metadata" = {
+            "name" = "disk-alerts"
+            "namespace" = mon_cfg.namespace
+        }
+        "spec" = {
+            "groups" = [
+                {
+                    "name" = "disk-smart.rules"
+                    "rules" = [
+                        {
+                            "alert" = "DiskSmartStatusFailing"
+                            "expr" = "smartctl_device_smart_status != 1"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "SMART status failed on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "smartctl reports failing overall SMART health status for {{ $labels.device }} ({{ $labels.model_name }}, serial {{ $labels.serial_number }}) on node {{ $labels.node }}. Replace the disk or investigate cabling/controller."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartCriticalWarning"
+                            "expr" = "smartctl_device_critical_warning > 0"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "NVMe critical warning on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Disk controller reports critical warning value {{ $value }} for {{ $labels.device }} on node {{ $labels.node }}. Check NVMe SMART logs immediately."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartMediaErrors"
+                            "expr" = "smartctl_device_media_errors > 0"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Media errors detected on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SMART/NVMe media error count is {{ $value }} for {{ $labels.device }} on node {{ $labels.node }}. Data corruption risk; inspect drive health and backups."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartAvailableSpareLow"
+                            "expr" = "smartctl_device_available_spare < smartctl_device_available_spare_threshold"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "NVMe available spare below threshold on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Available spare is below the drive threshold for {{ $labels.device }} on node {{ $labels.node }}. Plan drive replacement."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartTemperatureWarning"
+                            "expr" = "(avg_over_time(smartctl_device_temperature{temperature_type=\"current\"}[5m]) unless on (instance, device) smartctl_device_temperature{temperature_type=\"drive_trip\"}) > 60"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk temperature above 60C on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Average disk temperature is {{ $value }}C for {{ $labels.device }} on node {{ $labels.node }}. Check airflow and disk cooling."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartTemperatureCritical"
+                            "expr" = "(max_over_time(smartctl_device_temperature{temperature_type=\"current\"}[5m]) unless on (instance, device) smartctl_device_temperature{temperature_type=\"drive_trip\"}) > 70"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk temperature above 70C on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Disk temperature reached {{ $value }}C for {{ $labels.device }} on node {{ $labels.node }}. Thermal throttling or failure risk."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartTemperatureOverTrip"
+                            "expr" = "max_over_time(smartctl_device_temperature{temperature_type=\"current\"}[10m]) >= on(device, instance) smartctl_device_temperature{temperature_type=\"drive_trip\"}"
+                            "for" = "0m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk temperature over trip value on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Disk temperature on {{ $labels.device }} (node {{ $labels.node }}) reached the drive trip threshold. Investigate cooling immediately."
+                            }
+                        },
+                        {
+                            "alert" = "DiskInterfaceSpeedDegraded"
+                            "expr" = "smartctl_device_interface_speed{speed_type=\"current\"} != on(device, instance) smartctl_device_interface_speed{speed_type=\"max\"}"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk link speed below maximum on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Disk {{ $labels.device }} on node {{ $labels.node }} linked below its negotiated maximum interface speed. Check cable, connector or backplane."
+                            }
+                        },
+                        {
+                            "alert" = "DiskNvmePercentageUsedHigh"
+                            "expr" = "smartctl_device_percentage_used > 90"
+                            "for" = "10m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "NVMe wear level above 90% on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "NVMe percentage used is {{ $value }}% for {{ $labels.device }} on node {{ $labels.node }}. Plan drive replacement."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataReallocatedSectors"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"Reallocated_Sector_Ct\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Reallocated sectors on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports {{ $value }} reallocated sectors (SMART attribute 5). Monitor growth and consider replacement."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataPendingSectors"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"Current_Pending_Sector\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Pending sectors on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} has {{ $value }} unstable pending sectors awaiting reallocation. Back up data and replace the disk."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataOfflineUncorrectable"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"Offline_Uncorrectable\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "1m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Offline uncorrectable sectors on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports {{ $value }} offline uncorrectable sectors. Data loss risk; replace the disk."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartExporterDown"
+                            "expr" = "up{job=\"smartctl-exporter\"} == 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "smartctl exporter is down on {{ $labels.node }}"
+                                "description" = "The smartctl-exporter target for node {{ $labels.node }} is not being scraped successfully. Disk SMART monitoring is unavailable until it recovers."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartNoMetrics"
+                            "expr" = "absent(smartctl_device_smart_status)"
+                            "for" = "10m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "No SMART metrics received from smartctl-exporter"
+                                "description" = "No smartctl_device_smart_status series are present in VictoriaMetrics. Check the smartctl-exporter DaemonSet and scrape job."
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name" = "disk-filesystem.rules"
+                    "rules" = [
+                        {
+                            "alert" = "DiskFilesystemDeviceError"
+                            "expr" = "node_filesystem_device_error{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} == 1"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Filesystem device error on {{ $labels.node }} {{ $labels.mountpoint }}"
+                                "description" = "Error stat-ing filesystem {{ $labels.mountpoint }} (device {{ $labels.device }}) on node {{ $labels.node }}. Check kernel logs and storage health."
+                            }
+                        },
+                        {
+                            "alert" = "DiskFilesystemReadOnly"
+                            "expr" = "node_filesystem_readonly{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} == 1"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Filesystem became read-only on {{ $labels.node }} {{ $labels.mountpoint }}"
+                                "description" = "Filesystem {{ $labels.mountpoint }} (device {{ $labels.device }}) on node {{ $labels.node }} is mounted read-only. Likely disk or filesystem error."
+                            }
+                        },
+                        {
+                            "alert" = "DiskFilesystemLowSpaceWarning"
+                            "expr" = "node_filesystem_avail_bytes{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} / node_filesystem_size_bytes{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} < 0.20"
+                            "for" = "10m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Low disk space on {{ $labels.node }} {{ $labels.mountpoint }}"
+                                "description" = "Filesystem {{ $labels.mountpoint }} on node {{ $labels.node }} has less than 20% free space (ratio {{ $value }})."
+                            }
+                        },
+                        {
+                            "alert" = "DiskFilesystemLowSpaceCritical"
+                            "expr" = "node_filesystem_avail_bytes{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} / node_filesystem_size_bytes{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} < 0.10"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk almost full on {{ $labels.node }} {{ $labels.mountpoint }}"
+                                "description" = "Filesystem {{ $labels.mountpoint }} on node {{ $labels.node }} has less than 10% free space (ratio {{ $value }})."
+                            }
+                        },
+                        {
+                            "alert" = "DiskFilesystemLowInodes"
+                            "expr" = "node_filesystem_files_free{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} / node_filesystem_files{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} < 0.10 and node_filesystem_files{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} > 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Low inodes on {{ $labels.node }} {{ $labels.mountpoint }}"
+                                "description" = "Filesystem {{ $labels.mountpoint }} on node {{ $labels.node }} has less than 10% free inodes (ratio {{ $value }})."
+                            }
+                        },
+                        {
+                            "alert" = "DiskFilesystemWillFillIn24h"
+                            "expr" = "predict_linear(node_filesystem_avail_bytes{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"}[3h], 86400) <= 0 and node_filesystem_avail_bytes{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} > 0 and node_filesystem_readonly{device=~\"/dev/.+\", mountpoint!~\"^/(var/lib/kubelet|run)/.*\"} == 0"
+                            "for" = "10m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Filesystem may fill within 24h on {{ $labels.node }} {{ $labels.mountpoint }}"
+                                "description" = "Filesystem {{ $labels.mountpoint }} on node {{ $labels.node }} is predicted to run out of space within 24 hours at the current write rate."
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name" = "disk-raid.rules"
+                    "rules" = [
+                        {
+                            "alert" = "DiskSoftwareRaidDegraded"
+                            "expr" = "node_md_degraded > 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Software RAID degraded on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "MD RAID array {{ $labels.device }} on node {{ $labels.node }} is degraded. Check failed member disks and rebuild status."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSoftwareRaidDiskFailure"
+                            "expr" = "node_md_disks{state=\"failed\"} > 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Software RAID member disk failed on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "MD RAID array {{ $labels.device }} on node {{ $labels.node }} has failed member disks. Replace the failed disk and rebuild."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSoftwareRaidInsufficientDrives"
+                            "expr" = "(node_md_disks_required - ignoring(state) node_md_disks{state=\"active\"}) > 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Software RAID insufficient active drives on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "MD RAID array {{ $labels.device }} on node {{ $labels.node }} has fewer active drives than required."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSoftwareRaidNotActive"
+                            "expr" = "node_md_state{state=\"active\"} == 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "critical"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Software RAID array not active on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "MD RAID array {{ $labels.device }} on node {{ $labels.node }} is not in active state."
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name" = "disk-io.rules"
+                    "rules" = [
+                        {
+                            "alert" = "DiskIoBusyHigh"
+                            "expr" = "rate(node_disk_io_time_seconds_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[5m]) > 0.8"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk busy time > 80% on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Disk {{ $labels.device }} on node {{ $labels.node }} is busy more than 80% of the time (rate {{ $value }}). Check storage performance."
+                            }
+                        },
+                        {
+                            "alert" = "DiskIoSaturation"
+                            "expr" = "rate(node_disk_io_time_weighted_seconds_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[5m]) > 10"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Disk IO saturation on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Weighted disk I/O time on {{ $labels.device }} (node {{ $labels.node }}) indicates a growing request queue ({{ $value }})."
+                            }
+                        },
+                        {
+                            "alert" = "DiskReadLatencyHigh"
+                            "expr" = "(rate(node_disk_read_time_seconds_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[1m]) / rate(node_disk_reads_completed_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[1m]) > 0.1) and rate(node_disk_reads_completed_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[1m]) > 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "High disk read latency on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Average disk read latency on {{ $labels.device }} (node {{ $labels.node }}) is above 100ms ({{ $value }}s)."
+                            }
+                        },
+                        {
+                            "alert" = "DiskWriteLatencyHigh"
+                            "expr" = "(rate(node_disk_write_time_seconds_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[1m]) / rate(node_disk_writes_completed_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[1m]) > 0.1) and rate(node_disk_writes_completed_total{device=~\"^(sd|nvme|vd|hd|md)[a-z0-9]+\"}[1m]) > 0"
+                            "for" = "2m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "High disk write latency on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "Average disk write latency on {{ $labels.device }} (node {{ $labels.node }}) is above 100ms ({{ $value }}s)."
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+    # VMAlert turns VMRule objects into Alertmanager notifications. Without it
+    # the VMRule CRs applied by ArgoCD are inert. It selects all VMRules in the
+    # monitoring namespace and sends them to the existing Alertmanager service.
+    {
+        "apiVersion" = "operator.victoriametrics.com/v1beta1"
+        "kind" = "VMAlert"
+        "metadata" = {
+            "name" = "vmalert"
+            "namespace" = mon_cfg.namespace
+        }
+        "spec" = {
+            "replicas" = 1
+            "image" = {
+                "repository" = "victoriametrics/vmalert"
+                "tag" = "v1.148.0"
+            }
+            "datasource" = {
+                "url" = "http://${mon_cfg.vm_single.helm.release_name}-victoria-metrics-single-server.${mon_cfg.namespace}.svc:8428"
+            }
+            "notifiers" = [{
+                "url" = "http://alertmanager.${mon_cfg.namespace}.svc:9093"
+            }]
+            "evaluationInterval" = "30s"
+            "ruleNamespaceSelector" = {
+                "matchNames" = [mon_cfg.namespace]
+            }
+            "resources" = {
+                "requests" = {
+                    "cpu" = "50m"
+                    "memory" = "128Mi"
+                }
+                "limits" = {
+                    "cpu" = "200m"
+                    "memory" = "256Mi"
+                }
+            }
+            "nodeSelector" = _config.nodeSelector.worker
         }
     }
 ]
