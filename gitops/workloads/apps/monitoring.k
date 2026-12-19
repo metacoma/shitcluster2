@@ -373,18 +373,34 @@ manifests = [
         dashboardProviders = {
             "dashboardproviders.yaml" = {
                 apiVersion = 1
-                providers = [{
-                    name = "default"
-                    orgId = 1
-                    folder = ""
-                    type = "file"
-                    disableDeletion = False
-                    editable = True
-                    options = {
-                        path = "/var/lib/grafana/dashboards/default"
+                providers = [
+                    {
+                        name = "default"
+                        orgId = 1
+                        folder = ""
+                        type = "file"
+                        disableDeletion = False
+                        editable = True
+                        options = {
+                            path = "/var/lib/grafana/dashboards/default"
+                        }
                     }
-                }]
+                    {
+                        name = "extra"
+                        orgId = 1
+                        folder = ""
+                        type = "file"
+                        disableDeletion = False
+                        editable = True
+                        options = {
+                            path = "/var/lib/grafana/dashboards/extra"
+                        }
+                    }
+                ]
             }
+        }
+        dashboardsConfigMaps = {
+            extra = "grafana-extra-dashboards"
         }
         dashboards = {
             default = {
@@ -491,21 +507,6 @@ manifests = [
                 "k8s-views-pods" = {
                     gnetId = 15760
                     revision = 39
-                    datasource = "VictoriaMetrics"
-                }
-                "lact-gpu-metrics" = {
-                    json = file.read("apps/grafana_data/lact-gpu-metrics.json")
-                    datasource = "VictoriaMetrics"
-                }
-                "bird-bgp" = {
-                    json = file.read("apps/grafana_data/bird-bgp.json")
-                    datasource = "VictoriaMetrics"
-                }
-                "litellm-genai-otel" = {
-                    # Дашборд gen_ai.* (OTel-метрики litellm): исходник из
-                    # BerriAI/litellm cookbook dashboard_genai_otel (uid litellm-genai-otel),
-                    # datasource привязан к VictoriaMetrics (uid vm)
-                    json = file.read("apps/grafana_data/litellm-genai-otel.json")
                     datasource = "VictoriaMetrics"
                 }
             }
@@ -643,6 +644,24 @@ manifests = [
         stringData = {
             telegram_bot_token = mon_cfg.notifications.telegram.bot_token
             telegram_chat_id = mon_cfg.notifications.telegram.chat_id
+        }
+    }
+    # Local JSON dashboards live in a plain ConfigMap outside the Grafana
+    # Helm values. Embedding them in the Grafana Application values made the
+    # Application object + history exceed the etcd request-size limit, so
+    # ArgoCD could not persist sync status ("etcdserver: request is too large").
+    k8s.ConfigMap {
+        metadata = {
+            name = "grafana-extra-dashboards"
+            namespace = mon_cfg.namespace
+        }
+        data = {
+            # Дашборд gen_ai.* (OTel-метрики litellm): исходник из
+            # BerriAI/litellm cookbook dashboard_genai_otel (uid litellm-genai-otel),
+            # datasource привязан к VictoriaMetrics (uid vm)
+            "litellm-genai-otel.json" = file.read("apps/grafana_data/litellm-genai-otel.json")
+            "bird-bgp.json" = file.read("apps/grafana_data/bird-bgp.json")
+            "lact-gpu-metrics.json" = file.read("apps/grafana_data/lact-gpu-metrics.json")
         }
     }
     {
