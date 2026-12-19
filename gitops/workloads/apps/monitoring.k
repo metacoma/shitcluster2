@@ -642,7 +642,9 @@ manifests = [
                 }
                 "node-mdadm" = {
                     gnetId = 12768
-                    revision = 13
+                    # Grafana.com only has revision 1 for this dashboard (the JSON
+                    # internal `version` field is 13 and is not the download revision).
+                    revision = 1
                     # Old-style string datasource ${DS_VMC_PRODUCTION};
                     # rewrite to the VictoriaMetrics datasource UID.
                     datasource = [{
@@ -985,7 +987,7 @@ manifests = [
                         },
                         {
                             "alert" = "DiskSmartTemperatureWarning"
-                            "expr" = "(avg_over_time(smartctl_device_temperature{temperature_type=\"current\"}[5m]) unless on (instance, device) smartctl_device_temperature{temperature_type=\"drive_trip\"}) > 60"
+                            "expr" = "(avg_over_time(smartctl_device_temperature{temperature_type=\"current\"}[5m]) unless on (instance, device, node) smartctl_device_temperature{temperature_type=\"drive_trip\"}) > 60"
                             "for" = "1m"
                             "labels" = {
                                 "severity" = "warning"
@@ -999,7 +1001,7 @@ manifests = [
                         },
                         {
                             "alert" = "DiskSmartTemperatureCritical"
-                            "expr" = "(max_over_time(smartctl_device_temperature{temperature_type=\"current\"}[5m]) unless on (instance, device) smartctl_device_temperature{temperature_type=\"drive_trip\"}) > 70"
+                            "expr" = "(max_over_time(smartctl_device_temperature{temperature_type=\"current\"}[5m]) unless on (instance, device, node) smartctl_device_temperature{temperature_type=\"drive_trip\"}) > 70"
                             "for" = "1m"
                             "labels" = {
                                 "severity" = "critical"
@@ -1013,7 +1015,9 @@ manifests = [
                         },
                         {
                             "alert" = "DiskSmartTemperatureOverTrip"
-                            "expr" = "max_over_time(smartctl_device_temperature{temperature_type=\"current\"}[10m]) >= on(device, instance) smartctl_device_temperature{temperature_type=\"drive_trip\"}"
+                            # drive_trip is 0 for virtual iSCSI disks (no real trip threshold);
+                            # require a positive trip threshold to avoid false positives.
+                            "expr" = "max_over_time(smartctl_device_temperature{temperature_type=\"current\"}[10m]) >= on(device, instance, node) (smartctl_device_temperature{temperature_type=\"drive_trip\"} > 0)"
                             "for" = "0m"
                             "labels" = {
                                 "severity" = "critical"
@@ -1027,7 +1031,7 @@ manifests = [
                         },
                         {
                             "alert" = "DiskInterfaceSpeedDegraded"
-                            "expr" = "smartctl_device_interface_speed{speed_type=\"current\"} != on(device, instance) smartctl_device_interface_speed{speed_type=\"max\"}"
+                            "expr" = "smartctl_device_interface_speed{speed_type=\"current\"} != on(device, instance, node) smartctl_device_interface_speed{speed_type=\"max\"}"
                             "for" = "1m"
                             "labels" = {
                                 "severity" = "warning"
