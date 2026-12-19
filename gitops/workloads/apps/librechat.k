@@ -226,7 +226,7 @@ _librechat_values = {
         imageVolume = {
             enabled = True
             size = lc.storage.librechat_images
-            accessModes = ["ReadWriteOnce"]
+            accessModes = "ReadWriteOnce"
             storageClassName = _config.storageClass
         }
     }
@@ -518,7 +518,6 @@ _admin_panel_deployment = {
                     securityContext = {
                         allowPrivilegeEscalation = False
                         capabilities = {drop = ["ALL"]}
-                        runAsNonRoot = True
                     }
                 }]
             }
@@ -610,6 +609,7 @@ _codeapi_values = lambda fullname: str, api_extra_env: [any], worker_enabled: bo
                 rootUserSecretKey = "minio-access-key"
                 rootPasswordSecretKey = "minio-secret-key"
             }
+            console = {enabled = False}
             defaultBuckets = "codeapi-files"
             persistence = {
                 enabled = True
