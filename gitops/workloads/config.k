@@ -93,6 +93,15 @@ config = {
                 chart_name = "prometheus-node-exporter"
             }
         }
+        smartctl_exporter = {
+            helm = {
+                release_name = "smartctl-exporter"
+                chart_version = "0.20.1"
+                app_version = "v0.15.0"
+                repo = "https://prometheus-community.github.io/helm-charts"
+                chart_name = "prometheus-smartctl-exporter"
+            }
+        }
         blackbox_exporter = {
             helm = {
                 release_name = "blackbox-exporter"
