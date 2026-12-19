@@ -264,6 +264,10 @@ manifests = [
             }
             extraArgs = {
                 "opentelemetry.usePrometheusNaming" = "true"
+                # Worker-node kubelet/cAdvisor series carry NFD feature labels
+                # (48-51 labels > default limit 40), so VM currently drops them.
+                # 128 keeps all node/cAdvisor metrics for workers (e.g. WireGuard pod).
+                "maxLabelsPerTimeseries" = "128"
             }
         }
     }, sync={})
@@ -805,6 +809,7 @@ manifests = [
             "litellm-genai-otel.json" = file.read("apps/grafana_data/litellm-genai-otel.json")
             "bird-bgp.json" = file.read("apps/grafana_data/bird-bgp.json")
             "lact-gpu-metrics.json" = file.read("apps/grafana_data/lact-gpu-metrics.json")
+            "network-traffic.json" = file.read("apps/grafana_data/network-traffic.json")
         }
     }
     {
