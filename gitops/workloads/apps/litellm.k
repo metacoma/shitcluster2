@@ -44,6 +44,23 @@ _model_list = [
             api_key = "local"
         }
     }
+    # Project Maya DeepSeek-V4.1-Flash on mcmp10:8081 (separate server from llama-swap)
+    {
+        model_name = "openai/deepseek-v4.1-flash"
+        litellm_params = {
+            model = "openai/deepseek-v4.1-flash"
+            api_base = "http://${backend}:8081/v1"
+            api_key = ll.maya_api_key
+        }
+    }
+    {
+        model_name = "openai/maya"
+        litellm_params = {
+            model = "openai/deepseek-v4.1-flash"
+            api_base = "http://${backend}:8081/v1"
+            api_key = ll.maya_api_key
+        }
+    }
     {
         model_name = "openai/qwen3.8-27b"
         litellm_params = {

@@ -31,6 +31,7 @@ import .apps.package_version_check_mcp as package_version_check_mcp
 import .apps.forgejo as forgejo
 import .apps.shumoku as shumoku
 import .apps.litellm as litellm
+import .apps.librechat as librechat
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
 
@@ -70,6 +71,7 @@ resources = [
     forgejo.manifests
     shumoku.manifests
     litellm.manifests
+    librechat.manifests
     mattermost.manifests
     pongbot.manifests
 ]
