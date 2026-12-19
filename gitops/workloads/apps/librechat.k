@@ -53,7 +53,7 @@ _librechat_yaml = yaml.encode({
                     fetch = True
                 }
                 titleConvo = True
-                titleModel = "openai/deepseek-exp"
+                titleModel = "openai/deepseek-v4.1-flash"
                 modelDisplayLabel = "LiteLLM"
             }
         ]
