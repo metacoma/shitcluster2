@@ -197,10 +197,45 @@ _librechat_values = {
             memory = "2Gi"
         }
     }
+    livenessProbe = {
+        httpGet = {path = "/health", port = 3080}
+        initialDelaySeconds = 45
+        periodSeconds = 10
+        timeoutSeconds = 5
+        failureThreshold = 6
+    }
+    readinessProbe = {
+        httpGet = {path = "/readyz", port = 3080}
+        initialDelaySeconds = 10
+        periodSeconds = 10
+        timeoutSeconds = 5
+        failureThreshold = 6
+    }
     global = {
         librechat = {
             existingSecretName = "librechat-credentials-env"
             existingSecretApiKey = "OPENAI_API_KEY"
+            env = [
+                {
+                    name = "MONGODB_ROOT_PASSWORD"
+                    valueFrom = {
+                        secretKeyRef = {name = "librechat-mongodb", key = "mongodb-root-password"}
+                    }
+                }
+                {
+                    name = "MONGO_URI"
+                    value = "mongodb://root:$(MONGODB_ROOT_PASSWORD)@librechat-mongodb:27017/LibreChat?authSource=admin"
+                }
+                {
+                    name = "REDIS_PASSWORD"
+                    valueFrom = {
+                        secretKeyRef = {name = "librechat-redis", key = "redis-password"}
+                    }
+                }
+                {name = "REDIS_URI", value = "redis://librechat-redis-master:6379"}
+                {name = "MEILI_HOST", value = "http://librechat-meilisearch:7700"}
+                {name = "RAG_API_URL", value = "http://librechat-librechat-rag-api:8000"}
+            ]
         }
     }
     librechat = {
@@ -211,6 +246,8 @@ _librechat_values = {
             ALLOW_REGISTRATION = "true"
             SEARCH = "true"
             MEILI_NO_ANALYTICS = "true"
+            MEILI_HOST = "http://librechat-meilisearch:7700"
+            REDIS_URI = "redis://librechat-redis-master:6379"
             TRUST_PROXY = "1"
             CODEAPI_AUTH_PROVIDER = "librechat-jwt"
             CODEAPI_JWT_ENABLED = "true"
@@ -219,7 +256,7 @@ _librechat_values = {
             CODEAPI_JWT_ISSUER = "librechat"
             CODEAPI_JWT_AUDIENCE = "codeapi"
             CODEAPI_JWT_SINGLE_TENANT_ID = "legacy"
-            LIBRECHAT_CODE_BASEURL = "http://codeapi-api.librechat.svc.cluster.local:3112/v1"
+            LIBRECHAT_CODE_BASEURL = "http://codeapi-api:3112/v1"
             LIBRECHAT_CODE_BASEURL_STATEFUL = "https://" + lc.codeapi_bridge_ingress_host + "/v1"
         }
         configYamlContent = _librechat_yaml
@@ -339,6 +376,7 @@ _librechat_values = {
             configEnv = {
                 EMBEDDINGS_PROVIDER = lc.rag.embeddings_provider
                 EMBEDDINGS_MODEL = lc.rag.embeddings_model
+                DB_HOST = "librechat-postgresql"
                 HF_HOME = "/data/hf"
                 SENTENCE_TRANSFORMERS_HOME = "/data/st"
             }
@@ -492,7 +530,7 @@ _admin_panel_deployment = {
                         }
                         {name = "SESSION_COOKIE_SECURE", value = "true"}
                         {name = "VITE_API_BASE_URL", value = "https://" + lc.ingress_host}
-                        {name = "API_SERVER_URL", value = "http://librechat.librechat.svc.cluster.local:3080"}
+                        {name = "API_SERVER_URL", value = "http://librechat:3080"}
                         {name = "ADMIN_PANEL_TRUSTED_ORIGINS", value = "https://" + lc.admin_ingress_host}
                     ]
                     livenessProbe = {
@@ -761,6 +799,7 @@ _codeapi_values = lambda fullname: str, api_extra_env: [any], worker_enabled: bo
             }
             sandboxRunner = {
                 replicaCount = 1
+                privileged = True
                 nodeSelector = _config.nodeSelector.worker
                 gracefulDrain = {enabled = False}
                 fdLivenessLimit = 40000
