@@ -210,4 +210,4 @@ _gated = [
     },
 ]
 
-manifests = _always + (_gated if _pb.enabled else [])
+manifests = (_always + _gated) if _pb.enabled else []
