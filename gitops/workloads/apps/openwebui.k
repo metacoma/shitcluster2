@@ -101,10 +101,24 @@ _postgres_statefulset = {
             }
             spec = {
                 nodeSelector = _config.nodeSelector.worker
+                securityContext = {
+                    fsGroup = 1001
+                    fsGroupChangePolicy = "Always"
+                }
                 containers = [{
                     name = "postgresql"
                     image = pg.image
                     imagePullPolicy = "IfNotPresent"
+                    securityContext = {
+                        allowPrivilegeEscalation = False
+                        capabilities = {drop = ["ALL"]}
+                        privileged = False
+                        readOnlyRootFilesystem = True
+                        runAsGroup = 1001
+                        runAsNonRoot = True
+                        runAsUser = 1001
+                        seccompProfile = {type = "RuntimeDefault"}
+                    }
                     ports = [{
                         name = "tcp-postgresql"
                         containerPort = pg.port
