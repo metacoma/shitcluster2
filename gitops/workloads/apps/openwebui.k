@@ -1,0 +1,512 @@
+import k8s.api.core.v1 as k8s
+import argoproj.v1alpha1 as argoproj
+import yaml
+import json
+import config as cfg
+
+_config = cfg.config
+ow = _config.openwebui
+pg = ow.postgres
+term = ow.terminal
+_ns = ow.namespace
+
+_default_model = "openai/deepseek-v4.1-flash"
+
+# --- Connection JSON values (refs are resolved by vals at render time) ---
+# `+` terminates a vals expression embedded inside a larger string / JSON value.
+_tool_server_connections = json.encode([
+    {
+        type = "mcp"
+        url = ow.browsermcp_mcp_url
+        path = "openapi.json"
+        auth_type = "bearer"
+        key = ow.browsermcp_mcp_token + "+"
+        headers = {}
+        config = {
+            enable = True
+            access_grants = []
+        }
+        info = {
+            id = "browsermcp"
+            name = "Browser MCP"
+            description = "Local Google Chrome browser control via Browser MCP extension"
+        }
+    }
+])
+
+_machine_connections = json.encode([
+    {
+        id = "open-terminal"
+        name = "Kubernetes (local)"
+        enabled = True
+        url = "http://" + term.name + ":" + str(term.port)
+        key = ow.open_terminal_api_key + "+"
+        auth_type = "bearer"
+        config = {
+            access_grants = []
+        }
+    }
+])
+
+_database_url = "postgresql://${pg.user}:${ow.db_password}+@${pg.name}:5432/${pg.database}"
+
+# --- Secrets (all values resolved by vals from Vault at render time) ---
+_openwebui_secret = k8s.Secret {
+    metadata = {
+        name = "openwebui-secrets"
+        namespace = _ns
+    }
+    type = "Opaque"
+    stringData = {
+        WEBUI_SECRET_KEY = ow.webui_secret_key
+        OPENAI_API_KEY = ow.litellm_api_key
+        WEBUI_ADMIN_PASSWORD = ow.admin_password
+        DATABASE_URL = _database_url
+        TOOL_SERVER_CONNECTIONS = _tool_server_connections
+        MACHINE_CONNECTIONS = _machine_connections
+        BROWSERMCP_MCP_TOKEN = ow.browsermcp_mcp_token
+        OPEN_TERMINAL_API_KEY = ow.open_terminal_api_key
+    }
+}
+
+_openwebui_db_secret = k8s.Secret {
+    metadata = {
+        name = "openwebui-db"
+        namespace = _ns
+    }
+    type = "Opaque"
+    stringData = {
+        POSTGRES_PASSWORD = ow.db_password
+    }
+}
+
+# --- PostgreSQL + pgvector ---
+_postgres_statefulset = {
+    apiVersion = "apps/v1"
+    kind = "StatefulSet"
+    metadata = {
+        name = pg.name
+        namespace = _ns
+        labels = {app = pg.name}
+    }
+    spec = {
+        serviceName = pg.name
+        replicas = 1
+        selector = {
+            matchLabels = {app = pg.name}
+        }
+        template = {
+            metadata = {
+                labels = {app = pg.name}
+            }
+            spec = {
+                nodeSelector = _config.nodeSelector.worker
+                containers = [{
+                    name = "postgresql"
+                    image = pg.image
+                    imagePullPolicy = "IfNotPresent"
+                    ports = [{
+                        name = "tcp-postgresql"
+                        containerPort = pg.port
+                        protocol = "TCP"
+                    }]
+                    env = [
+                        {name = "BITNAMI_DEBUG", value = "false"}
+                        {name = "POSTGRESQL_PORT_NUMBER", value = "5432"}
+                        {name = "POSTGRESQL_VOLUME_DIR", value = "/bitnami/postgresql"}
+                        {name = "PGDATA", value = "/bitnami/postgresql/data"}
+                        {
+                            name = "POSTGRES_PASSWORD"
+                            valueFrom = {
+                                secretKeyRef = {
+                                    name = "openwebui-db"
+                                    key = "POSTGRES_PASSWORD"
+                                }
+                            }
+                        }
+                        {name = "POSTGRES_DATABASE", value = pg.database}
+                        {name = "POSTGRESQL_ENABLE_LDAP", value = "no"}
+                        {name = "POSTGRESQL_ENABLE_TLS", value = "no"}
+                        {name = "POSTGRESQL_LOG_HOSTNAME", value = "false"}
+                        {name = "POSTGRESQL_LOG_CONNECTIONS", value = "false"}
+                        {name = "POSTGRESQL_LOG_DISCONNECTIONS", value = "false"}
+                        {name = "POSTGRESQL_PGAUDIT_LOG_CATALOG", value = "off"}
+                        {name = "POSTGRESQL_CLIENT_MIN_MESSAGES", value = "error"}
+                        {name = "POSTGRESQL_SHARED_PRELOAD_LIBRARIES", value = "pgaudit"}
+                    ]
+                    volumeMounts = [{
+                        name = "data"
+                        mountPath = "/bitnami/postgresql"
+                    }]
+                    livenessProbe = {
+                        exec = {
+                            command = [
+                                "/bin/sh"
+                                "-c"
+                                "exec pg_isready -U " + pg.user + " -d dbname=" + pg.database + " -h 127.0.0.1 -p 5432"
+                            ]
+                        }
+                        failureThreshold = 6
+                        initialDelaySeconds = 30
+                        periodSeconds = 10
+                        timeoutSeconds = 5
+                    }
+                    readinessProbe = {
+                        exec = {
+                            command = [
+                                "/bin/sh"
+                                "-c"
+                                "exec pg_isready -U " + pg.user + " -d dbname=" + pg.database + " -h 127.0.0.1 -p 5432"
+                            ]
+                        }
+                        failureThreshold = 6
+                        initialDelaySeconds = 20
+                        periodSeconds = 10
+                        timeoutSeconds = 5
+                    }
+                    resources = {
+                        requests = {
+                            cpu = "100m"
+                            memory = "256Mi"
+                        }
+                        limits = {
+                            cpu = "500m"
+                            memory = "1Gi"
+                        }
+                    }
+                }]
+            }
+        }
+        volumeClaimTemplates = [{
+            metadata = {
+                name = "data"
+            }
+            spec = {
+                accessModes = ["ReadWriteOnce"]
+                storageClassName = _config.storageClass
+                resources = {
+                    requests = {
+                        storage = ow.storage.postgres
+                    }
+                }
+            }
+        }]
+    }
+}
+
+_postgres_service = {
+    apiVersion = "v1"
+    kind = "Service"
+    metadata = {
+        name = pg.name
+        namespace = _ns
+        labels = {app = pg.name}
+    }
+    spec = {
+        type = "ClusterIP"
+        selector = {app = pg.name}
+        ports = [{
+            name = "tcp-postgresql"
+            port = pg.port
+            targetPort = "tcp-postgresql"
+        }]
+    }
+}
+
+# --- Open Terminal (code execution "machine") ---
+_open_terminal_pvc = k8s.PersistentVolumeClaim {
+    metadata = {
+        name = "open-terminal-data"
+        namespace = _ns
+    }
+    spec = {
+        accessModes = ["ReadWriteOnce"]
+        storageClassName = _config.storageClass
+        resources = {
+            requests = {
+                storage = ow.storage.terminal
+            }
+        }
+    }
+}
+
+_open_terminal_deployment = {
+    apiVersion = "apps/v1"
+    kind = "Deployment"
+    metadata = {
+        name = term.name
+        namespace = _ns
+        labels = {app = term.name}
+    }
+    spec = {
+        replicas = 1
+        strategy = {type = "Recreate"}
+        selector = {
+            matchLabels = {app = term.name}
+        }
+        template = {
+            metadata = {
+                labels = {app = term.name}
+            }
+            spec = {
+                nodeSelector = _config.nodeSelector.worker
+                # Open Terminal image runs as uid 1000 ("user"); make the fresh Longhorn
+                # volume writable for the container's non-root user.
+                securityContext = {fsGroup = 1000}
+                containers = [{
+                    name = term.name
+                    image = term.image
+                    imagePullPolicy = "IfNotPresent"
+                    ports = [{
+                        name = "http"
+                        containerPort = term.port
+                    }]
+                    env = [{
+                        name = "OPEN_TERMINAL_API_KEY"
+                        valueFrom = {
+                            secretKeyRef = {
+                                name = "openwebui-secrets"
+                                key = "OPEN_TERMINAL_API_KEY"
+                            }
+                        }
+                    }]
+                    volumeMounts = [{
+                        name = "data"
+                        mountPath = "/home/user"
+                    }]
+                    livenessProbe = {
+                        httpGet = {path = "/health", port = "http"}
+                        periodSeconds = 30
+                        timeoutSeconds = 5
+                        failureThreshold = 3
+                    }
+                    readinessProbe = {
+                        httpGet = {path = "/health", port = "http"}
+                        periodSeconds = 10
+                        timeoutSeconds = 5
+                    }
+                    resources = {
+                        requests = {
+                            cpu = "200m"
+                            memory = "512Mi"
+                        }
+                        limits = {
+                            cpu = "1"
+                            memory = "2Gi"
+                        }
+                    }
+                }]
+                volumes = [{
+                    name = "data"
+                    persistentVolumeClaim = {
+                        claimName = "open-terminal-data"
+                    }
+                }]
+            }
+        }
+    }
+}
+
+_open_terminal_service = {
+    apiVersion = "v1"
+    kind = "Service"
+    metadata = {
+        name = term.name
+        namespace = _ns
+        labels = {app = term.name}
+    }
+    spec = {
+        type = "ClusterIP"
+        selector = {app = term.name}
+        ports = [{
+            name = "http"
+            port = term.port
+            targetPort = "http"
+        }]
+    }
+}
+
+# --- Open WebUI Helm chart values ---
+_openwebui_values = {
+    fullnameOverride = "openwebui"
+    workload = {kind = "Deployment"}
+    strategy = {type = "Recreate"}
+    image = {
+        repository = "ghcr.io/open-webui/open-webui"
+        tag = ow.helm.app_version
+        pullPolicy = "IfNotPresent"
+    }
+    ollama = {enabled = False}
+    pipelines = {enabled = False}
+    terminals = {enabled = False}
+    tika = {enabled = False}
+    replicaCount = 1
+    websocket = {
+        enabled = True
+        manager = ""
+        redis = {enabled = False}
+    }
+    persistence = {
+        enabled = True
+        provider = "local"
+        storageClass = _config.storageClass
+        accessModes = ["ReadWriteOnce"]
+        size = ow.storage.data
+        annotations = {"helm.sh/resource-policy" = "keep"}
+    }
+    service = {
+        type = "ClusterIP"
+        port = 80
+        containerPort = 8080
+    }
+    ingress = {
+        enabled = True
+        class = "nginx"
+        host = ow.ingress_host
+        tls = True
+        existingSecret = "mansion-net-tls"
+        annotations = {
+            "nginx.ingress.kubernetes.io/proxy-body-size" = "0"
+            "nginx.ingress.kubernetes.io/proxy-buffering" = "off"
+            "nginx.ingress.kubernetes.io/proxy-read-timeout" = "300"
+            "nginx.ingress.kubernetes.io/proxy-send-timeout" = "300"
+        }
+    }
+    enableOpenaiApi = True
+    openaiBaseApiUrl = ow.litellm_base_url
+    openaiApiKeyExistingSecret = "openwebui-secrets"
+    openaiApiKeyExistingSecretKey = "OPENAI_API_KEY"
+    nodeSelector = _config.nodeSelector.worker
+    startupProbe = {
+        httpGet = {path = "/health", port = "http"}
+        periodSeconds = 10
+        timeoutSeconds = 5
+        failureThreshold = 60
+    }
+    readinessProbe = {
+        httpGet = {path = "/ready", port = "http"}
+        periodSeconds = 10
+        timeoutSeconds = 5
+    }
+    livenessProbe = {
+        httpGet = {path = "/health", port = "http"}
+        periodSeconds = 30
+        timeoutSeconds = 5
+        failureThreshold = 3
+    }
+    resources = {
+        requests = {
+            cpu = "500m"
+            memory = "1Gi"
+        }
+        limits = {
+            cpu = "2"
+            memory = "4Gi"
+        }
+    }
+    extraEnvVars = {
+        WEBUI_SECRET_KEY = {
+            valueFrom = {
+                secretKeyRef = {name = "openwebui-secrets", key = "WEBUI_SECRET_KEY"}
+            }
+        }
+        WEBUI_URL = {value = "https://" + ow.ingress_host}
+        WEBUI_ADMIN_EMAIL = {value = ow.admin_email}
+        WEBUI_ADMIN_NAME = {value = ow.admin_name}
+        WEBUI_ADMIN_PASSWORD = {
+            valueFrom = {
+                secretKeyRef = {name = "openwebui-secrets", key = "WEBUI_ADMIN_PASSWORD"}
+            }
+        }
+        ENABLE_PERSISTENT_CONFIG = {value = "False"}
+        WEBUI_AUTH = {value = "True"}
+        ENABLE_SIGNUP = {value = "False"}
+        DEFAULT_USER_ROLE = {value = "pending"}
+        WEBUI_SESSION_COOKIE_SECURE = {value = "True"}
+        WEBUI_AUTH_COOKIE_SECURE = {value = "True"}
+        UVICORN_WORKERS = {value = "1"}
+        ENABLE_DB_MIGRATIONS = {value = "True"}
+        DATABASE_URL = {
+            valueFrom = {
+                secretKeyRef = {name = "openwebui-secrets", key = "DATABASE_URL"}
+            }
+        }
+        VECTOR_DB = {value = "pgvector"}
+        PGVECTOR_CREATE_EXTENSION = {value = "True"}
+        PGVECTOR_INITIALIZE_MAX_VECTOR_LENGTH = {value = "384"}
+        EMBEDDING_MODEL = {value = "sentence-transformers/all-MiniLM-L6-v2"}
+        EMBEDDING_MODEL_AUTO_UPDATE = {value = "False"}
+        EMBEDDING_ENGINE = {value = ""}
+        ENABLE_OPENAI_API = {value = "True"}
+        DEFAULT_MODELS = {value = _default_model}
+        ENABLE_MEMORIES = {value = "True"}
+        ENABLE_WEB_SEARCH = {value = "True"}
+        WEB_SEARCH_ENGINE = {value = "duckduckgo"}
+        WEB_SEARCH_RESULT_COUNT = {value = "3"}
+        WEB_SEARCH_CONCURRENT_REQUESTS = {value = "1"}
+        ENABLE_CODE_EXECUTION = {value = "True"}
+        CODE_EXECUTION_ENGINE = {value = "pyodide"}
+        ENABLE_CODE_INTERPRETER = {value = "True"}
+        CODE_INTERPRETER_ENGINE = {value = "pyodide"}
+        ENABLE_COMMUNITY_SHARING = {value = "False"}
+        ENABLE_VERSION_UPDATE_CHECK = {value = "False"}
+        MCP_INITIALIZE_TIMEOUT = {value = "60"}
+        AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER = {value = "120"}
+        TOOL_SERVER_CONNECTIONS = {
+            valueFrom = {
+                secretKeyRef = {name = "openwebui-secrets", key = "TOOL_SERVER_CONNECTIONS"}
+            }
+        }
+        MACHINE_CONNECTIONS = {
+            valueFrom = {
+                secretKeyRef = {name = "openwebui-secrets", key = "MACHINE_CONNECTIONS"}
+            }
+        }
+    }
+}
+
+_openwebui_app = argoproj.Application {
+    metadata = {
+        name = ow.helm.release_name
+        namespace = _config.argocd.namespace
+    }
+    spec = {
+        destination = {
+            namespace = _ns
+            name = "in-cluster"
+        }
+        project = "default"
+        source = {
+            chart = ow.helm.chart_name
+            repoURL = ow.helm.repo
+            targetRevision = ow.helm.chart_version
+            helm = {
+                values = yaml.encode(_openwebui_values)
+            }
+        }
+        syncPolicy = {
+            automated = {
+                prune = True
+                selfHeal = True
+            }
+        }
+    }
+}
+
+_namespace = k8s.Namespace {
+    metadata = {
+        name = _ns
+    }
+}
+
+manifests = [
+    _namespace
+    _openwebui_secret
+    _openwebui_db_secret
+    _postgres_statefulset
+    _postgres_service
+    _open_terminal_pvc
+    _open_terminal_deployment
+    _open_terminal_service
+    _openwebui_app
+]

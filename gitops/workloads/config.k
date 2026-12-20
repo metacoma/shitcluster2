@@ -607,6 +607,44 @@ config = {
             minio = "5Gi"
         }
     }
+    openwebui = {
+        namespace = "openwebui"
+        ingress_host = "openwebui.mansion.metacoma.org"
+        admin_email = "ryabin.ss@gmail.com"
+        admin_name = "bebebeka"
+        litellm_base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
+        litellm_api_key = "ref+vault://kv/litellm#master_key"
+        webui_secret_key = "ref+vault://kv/openwebui#webui_secret_key"
+        db_password = "ref+vault://kv/openwebui#db_password"
+        admin_password = "ref+vault://kv/openwebui#admin_password"
+        open_terminal_api_key = "ref+vault://kv/openwebui#open_terminal_api_key"
+        browsermcp_mcp_url = "http://172.25.255.209:18765/mcp"
+        browsermcp_mcp_token = "ref+vault://kv/openwebui#browsermcp_mcp_token"
+        helm = {
+            repo = "https://helm.openwebui.com/"
+            chart_name = "open-webui"
+            release_name = "openwebui"
+            chart_version = "19.3.0"
+            app_version = "v0.14.3"
+        }
+        postgres = {
+            name = "openwebui-postgres"
+            image = "ghcr.io/bat-bs/bitnami-pgvector:pg16"
+            database = "openwebui"
+            user = "postgres"
+            port = 5432
+        }
+        terminal = {
+            name = "open-terminal"
+            image = "ghcr.io/open-webui/open-terminal:0.19.4"
+            port = 8000
+        }
+        storage = {
+            data = "10Gi"
+            postgres = "5Gi"
+            terminal = "10Gi"
+        }
+    }
     external = {
         llamacpp = {
             host = "mcmp10.mgmt.mansion.shitcluster.io"

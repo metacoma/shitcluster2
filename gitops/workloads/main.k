@@ -32,6 +32,7 @@ import .apps.forgejo as forgejo
 import .apps.shumoku as shumoku
 import .apps.litellm as litellm
 import .apps.librechat as librechat
+import .apps.openwebui as openwebui
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
 
@@ -72,6 +73,7 @@ resources = [
     shumoku.manifests
     litellm.manifests
     librechat.manifests
+    openwebui.manifests
     mattermost.manifests
     pongbot.manifests
 ]
