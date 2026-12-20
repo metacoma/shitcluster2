@@ -148,10 +148,31 @@ _postgres_statefulset = {
                         {name = "POSTGRESQL_CLIENT_MIN_MESSAGES", value = "error"}
                         {name = "POSTGRESQL_SHARED_PRELOAD_LIBRARIES", value = "pgaudit"}
                     ]
-                    volumeMounts = [{
-                        name = "data"
-                        mountPath = "/bitnami/postgresql"
-                    }]
+                    volumeMounts = [
+                        {
+                            name = "empty-dir"
+                            mountPath = "/tmp"
+                            subPath = "tmp-dir"
+                        }
+                        {
+                            name = "empty-dir"
+                            mountPath = "/opt/bitnami/postgresql/conf"
+                            subPath = "app-conf-dir"
+                        }
+                        {
+                            name = "empty-dir"
+                            mountPath = "/opt/bitnami/postgresql/tmp"
+                            subPath = "app-tmp-dir"
+                        }
+                        {
+                            name = "dshm"
+                            mountPath = "/dev/shm"
+                        }
+                        {
+                            name = "data"
+                            mountPath = "/bitnami/postgresql"
+                        }
+                    ]
                     livenessProbe = {
                         exec = {
                             command = [
@@ -189,6 +210,10 @@ _postgres_statefulset = {
                         }
                     }
                 }]
+                volumes = [
+                    {name = "empty-dir", emptyDir = {}}
+                    {name = "dshm", emptyDir = {medium = "Memory"}}
+                ]
             }
         }
         volumeClaimTemplates = [{
