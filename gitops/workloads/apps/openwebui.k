@@ -479,6 +479,8 @@ _openwebui_values = {
         ENABLE_OPENAI_API = {value = "True"}
         DEFAULT_MODELS = {value = _default_model}
         ENABLE_MEMORIES = {value = "True"}
+        ENABLE_SUBAGENTS = {value = "True"}
+        SKILL_CONTENT_MAX_CHARS = {value = "50000"}
         ENABLE_WEB_SEARCH = {value = "True"}
         WEB_SEARCH_ENGINE = {value = "duckduckgo"}
         WEB_SEARCH_RESULT_COUNT = {value = "3"}
