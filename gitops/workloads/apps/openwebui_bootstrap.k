@@ -13,6 +13,9 @@ _bootstrap_data_cm = k8s.ConfigMap {
     metadata = {
         name = "openwebui-bootstrap-data"
         namespace = _ns
+        annotations = {
+            "argocd.argoproj.io/sync-wave" = "-2"
+        }
     }
     data = {
         "prompt.txt" = file.read("apps/openwebui_data/prompts/chatgpt-like.md")
@@ -30,14 +33,18 @@ _bootstrap_script_cm = k8s.ConfigMap {
     metadata = {
         name = "openwebui-bootstrap-script"
         namespace = _ns
+        annotations = {
+            "argocd.argoproj.io/sync-wave" = "-2"
+        }
     }
     data = {
         "reconcile.py" = file.read("apps/openwebui_data/reconcile.py")
     }
 }
 
-# PostSync ArgoCD hook: runs after the workloads sync, waits for Open WebUI to
-# become ready (inside the script), and idempotently reconciles workspace
+# Sync hook placed in an early wave: runs before the permanently Progressing
+# KnativeEventing resource blocks this Application's sync operation. The script
+# waits for Open WebUI to become ready and idempotently reconciles workspace
 # state through the admin API. Password comes from openwebui-secrets, never
 # from Git.
 _bootstrap_job = batch.Job {
@@ -45,8 +52,9 @@ _bootstrap_job = batch.Job {
         name = "openwebui-bootstrap"
         namespace = _ns
         annotations = {
-            "argocd.argoproj.io/hook" = "PostSync"
+            "argocd.argoproj.io/hook" = "Sync"
             "argocd.argoproj.io/hook-delete-policy" = "BeforeHookCreation"
+            "argocd.argoproj.io/sync-wave" = "-1"
         }
     }
     spec = {
