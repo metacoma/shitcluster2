@@ -33,6 +33,7 @@ import .apps.shumoku as shumoku
 import .apps.litellm as litellm
 import .apps.librechat as librechat
 import .apps.openwebui as openwebui
+import .apps.openwebui_bootstrap as openwebui_bootstrap
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
 
@@ -74,6 +75,7 @@ resources = [
     litellm.manifests
     librechat.manifests
     openwebui.manifests
+    openwebui_bootstrap.manifests
     mattermost.manifests
     pongbot.manifests
 ]
