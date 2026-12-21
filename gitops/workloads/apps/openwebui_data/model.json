@@ -1,0 +1,49 @@
+{
+  "id": "openai/deepseek-v4.1-flash",
+  "name": "openai/deepseek-v4.1-flash",
+  "meta": {
+    "toolIds": [
+      "inline_visualizer",
+      "ask_user",
+      "server:mcp:browsermcp"
+    ]
+  },
+  "params": {
+    "reasoning_effort": "high",
+    "model_controls": {
+      "thinking": {
+        "display": "menu",
+        "label": "Thinking",
+        "description": "Уровень рассуждений DeepSeek V4.1 Flash",
+        "default": "high",
+        "options": {
+          "off": {
+            "label": "Off",
+            "params": {
+              "reasoning_effort": "none"
+            }
+          },
+          "low": {
+            "label": "Low — 50/100",
+            "params": {
+              "reasoning_effort": "low"
+            }
+          },
+          "high": {
+            "label": "High — 75/100",
+            "params": {
+              "reasoning_effort": "high"
+            }
+          },
+          "max": {
+            "label": "Max — 100/100",
+            "params": {
+              "reasoning_effort": "max"
+            }
+          }
+        }
+      }
+    }
+  },
+  "is_active": true
+}
