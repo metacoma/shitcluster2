@@ -89,7 +89,7 @@ _bootstrap_job = batch.Job {
                     env = [
                         {
                             name = "OPENWEBUI_URL"
-                            value = "http://openwebui.${_ns}.svc.cluster.local"
+                            value = "http://openwebui.${_ns}.svc.k8s.mansion.shitcluster.io"
                         }
                         {
                             name = "OPENWEBUI_ADMIN_EMAIL"
