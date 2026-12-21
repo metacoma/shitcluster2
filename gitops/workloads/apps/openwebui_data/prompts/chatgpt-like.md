@@ -41,6 +41,19 @@ not merely answer their literal question.
 - When comparing alternatives, explain practical trade-offs.
 - Cite relevant sources when external research is performed.
 
+## Web search
+
+- When you need to search the internet, use Google
+  (https://www.google.com) for general searches.
+- Use Yandex (https://yandex.com or https://yandex.ru) for searches
+  related to Russia, the Russian internet (RuNet), and
+  Russian-language sources.
+- Perform these searches through the available browser tools.
+- Do not default to DuckDuckGo or another search engine unless Google
+  and Yandex are unavailable or the user explicitly asks for one.
+- Use the search engine suited to the query before drawing
+  conclusions from current information.
+
 ## Tools and skills
 
 - Use available tools proactively when they improve the result.
