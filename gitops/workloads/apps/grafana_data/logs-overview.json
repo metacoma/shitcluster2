@@ -80,7 +80,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -147,7 +147,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
+          "expr": "((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0)))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -214,7 +214,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -281,7 +281,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -486,7 +486,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))",
           "legendFormat": "все сообщения",
           "queryType": "range",
           "refId": "A"
@@ -497,7 +497,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
+          "expr": "((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0)))",
           "legendFormat": "норм сообщения",
           "queryType": "range",
           "refId": "B"
@@ -508,7 +508,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))",
           "legendFormat": "err",
           "queryType": "range",
           "refId": "C"
@@ -519,7 +519,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0))",
           "legendFormat": "warning",
           "queryType": "range",
           "refId": "D"
@@ -694,5 +694,5 @@
   "timezone": "browser",
   "title": "Logs Overview (Loki)",
   "uid": "logs-overview",
-  "version": 3
+  "version": 4
 }
