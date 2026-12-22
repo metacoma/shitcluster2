@@ -17,19 +17,19 @@ _default_model = "openai/deepseek-v4.1-flash"
 _tool_server_connections = json.encode([
     {
         type = "mcp"
-        url = ow.browsermcp_mcp_url
+        url = ow.research_mcp_url
         path = "openapi.json"
         auth_type = "bearer"
-        key = ow.browsermcp_mcp_token + "+"
+        key = ow.research_mcp_token + "+"
         headers = {}
         config = {
             enable = True
             access_grants = []
         }
         info = {
-            id = "browsermcp"
-            name = "Browser MCP"
-            description = "Local Google Chrome browser control via Browser MCP extension"
+            id = "research_mcp"
+            name = "Research MCP"
+            description = "Optimized web search, Markdown page reading, grep, links and browser_raw"
         }
     }
 ])
@@ -64,7 +64,7 @@ _openwebui_secret = k8s.Secret {
         DATABASE_URL = _database_url
         TOOL_SERVER_CONNECTIONS = _tool_server_connections
         MACHINE_CONNECTIONS = _machine_connections
-        BROWSERMCP_MCP_TOKEN = ow.browsermcp_mcp_token
+        RESEARCH_MCP_TOKEN = ow.research_mcp_token
         OPEN_TERMINAL_API_KEY = ow.open_terminal_api_key
     }
 }

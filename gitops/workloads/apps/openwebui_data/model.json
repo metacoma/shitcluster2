@@ -5,7 +5,7 @@
     "toolIds": [
       "inline_visualizer",
       "ask_user",
-      "server:mcp:browsermcp"
+      "server:mcp:research_mcp"
     ]
   },
   "params": {
