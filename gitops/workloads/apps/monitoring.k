@@ -1140,6 +1140,90 @@ manifests = [
                             }
                         },
                         {
+                            "alert" = "DiskSataCrcErrors"
+                            "expr" = "smartctl_device_attribute{attribute_name=~\"(UDMA_)?CRC_Error_Count\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "CRC errors on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports {{ $value }} CRC errors (SMART attribute 199). Check the SATA cable, connector, power or controller; replace the disk if errors keep growing."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataCommandTimeouts"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"Command_Timeout\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "SATA command timeouts on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports Command_Timeout raw={{ $value }} (SMART attribute 188; value may pack several 16-bit counters). Check cabling/controller and disk health."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataReportedUncorrect"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"Reported_Uncorrect\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Reported uncorrectable errors on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports {{ $value }} uncorrectable errors (SMART attribute 187). Historical counter — watch for growth and verify backups."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataEndToEndError"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"End-to-End_Error\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "End-to-end errors on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports {{ $value }} end-to-end errors (SMART attribute 184). Check cabling/controller and plan replacement."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSataRuntimeBadBlock"
+                            "expr" = "smartctl_device_attribute{attribute_name=\"Runtime_Bad_Block\", attribute_value_type=\"raw\"} > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "Runtime bad blocks on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "SATA disk {{ $labels.device }} on node {{ $labels.node }} reports {{ $value }} runtime bad blocks (SMART attribute 183). Back up data and inspect the disk."
+                            }
+                        },
+                        {
+                            "alert" = "DiskSmartctlExitStatus"
+                            "expr" = "smartctl_device_smartctl_exit_status > 0"
+                            "for" = "5m"
+                            "labels" = {
+                                "severity" = "warning"
+                                "alert_group" = "disk"
+                                "type" = "disk"
+                            }
+                            "annotations" = {
+                                "summary" = "smartctl exits non-zero on {{ $labels.node }} {{ $labels.device }}"
+                                "description" = "smartctl exited with status {{ $value }} for {{ $labels.device }} on node {{ $labels.node }} (bitmask: 2=device open failed, 4=SMART command failed, 8=health status failed, etc.). Check the exporter logs and disk connectivity."
+                            }
+                        },
+                        {
                             "alert" = "DiskSmartExporterDown"
                             "expr" = "up{job=~\"smartctl-exporter.*\"} == 0"
                             "for" = "5m"
