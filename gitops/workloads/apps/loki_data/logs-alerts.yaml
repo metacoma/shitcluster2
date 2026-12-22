@@ -1,0 +1,40 @@
+# Loki ruler alert rules for log severity spikes.
+#
+# Classification is done at query time with the same LogQL line filters as the
+# Grafana "Logs Overview (Loki)" dashboard. pod="loki-0" is excluded on purpose:
+# Loki logs its own query strings (which include this regex text) and spams a
+# known backgroundCache/memcache warning, which otherwise fakes an error/warn
+# baseline (observed ~200 warn lines / 5m and self-matching error lines).
+#
+# Thresholds were derived from a 24h baseline over all other pods (5m buckets):
+#   errors: median 124, p99 477, max 512  -> N_err  = 700
+#   warns:  median 117, p99 128, max 129  -> N_warn = 250
+# Adjust the numbers below if the noise profile changes.
+
+groups:
+  - name: logs-level-alerts
+    interval: 1m
+    rules:
+      - alert: LogErrorsHigh
+        # Matches only explicit severity markers (structured level fields,
+        # klog E/F prefixes, [error] tags, uppercase ERROR/FATAL/PANIC tokens)
+        # to avoid counting info messages that merely mention "error".
+        expr: >-
+          sum(count_over_time({namespace=~".+", pod!="loki-0"} |~ `(?i:level\s*=\s*"?\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\b)|(?i:"(level|severity|lvl|log_level|log\.level)"\s*:\s*"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)")|\[(?i:error|err|fatal|panic|critical|crit)\]|(\x1b\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\x1b\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\d{4}\s` [5m])) > 700
+        for: 0s
+        labels:
+          severity: critical
+          alert_group: logs
+        annotations:
+          summary: "Высокий поток ERROR-логов (>700 за 5 минут)"
+          description: "Количество логов с явным уровнем ERROR/FATAL/PANIC превысило порог 700 за 5 минут. Откройте дашборд Grafana «Logs Overview (Loki)» для детализации по namespace."
+      - alert: LogWarningsHigh
+        expr: >-
+          sum(count_over_time({namespace=~".+", pod!="loki-0"} |~ `(?i:level\s*=\s*"?\s*(warn|warning)\b)|(?i:"(level|severity|lvl|log_level|log\.level)"\s*:\s*"(warn|warning)")|\[(?i:warn|warning)\]|(\x1b\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\x1b\[[0-9;]*m|[^A-Za-z]|$)|^W\d{4}\s` [5m])) > 250
+        for: 0s
+        labels:
+          severity: warning
+          alert_group: logs
+        annotations:
+          summary: "Высокий поток WARN-логов (>250 за 5 минут)"
+          description: "Количество логов с уровнем WARN/WARNING превысило порог 250 за 5 минут. Откройте дашборд Grafana «Logs Overview (Loki)» для детализации по namespace."
