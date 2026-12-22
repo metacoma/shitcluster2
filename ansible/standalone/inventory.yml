@@ -1,0 +1,52 @@
+---
+# Standalone (non-Kubernetes) hosts: mcmp10 and hw0076 (seed-node).
+#
+# Lives in its own directory, not just its own file, and this is load-bearing:
+# Ansible resolves `group_vars/` relative to the inventory source and CWD, so
+# keeping this under ansible/standalone/ and running from the REPOSITORY ROOT
+# avoids inheriting ansible/group_vars/all.yaml (the whole kubespray variable
+# set: calico_*, kube_vip_*, metallb_*, ntp_*, crio_*). Same pattern as
+# ansible/edge/.
+#
+# Not in ansible/inventory.yml on purpose: those hosts are not cluster members
+# and must never be touched by kubespray or the cluster-scoped playbooks.
+#
+# No secret material in this file — only Vault *paths*. Login/password are
+# fetched at run time by ansible/standalone/agents.yml from Vault
+# (kv/mcmp10, kv/seed_node). Credentials in Vault come from SOPS
+# (vault_data.mcmp10, vault_data.seed_node).
+#
+# Run from the repository root, preferably via make (it supplies VAULT_TOKEN):
+#
+#   make -C ansible ansible_standalone_run ANSIBLE_ARGS="--check --diff"
+#
+# or directly:
+#
+#   VAULT_ADDR=http://172.25.1.4:8200 VAULT_TOKEN=<root token> \
+#     ansible/.venv/bin/ansible-playbook -i ansible/standalone/inventory.yml \
+#     ansible/standalone/agents.yml
+#
+# Discovery (2026-12-22): both hosts use physical uplink enp4s0 (master br0).
+
+all:
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    # sshpass does not support host key confirmation prompts.
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"
+
+  children:
+    standalone_nodes:
+      hosts:
+        mcmp10:
+          ansible_host: mcmp10.mgmt.mansion.shitcluster.io
+          ip: 172.24.0.28
+          vault_secret_path: mcmp10
+          lldp_uplink: enp4s0
+          lldp_system_name: mcmp10
+
+        hw0076:
+          ansible_host: hw0076.mgmt.mansion.shitcluster.io
+          ip: 172.24.0.2
+          vault_secret_path: seed_node
+          lldp_uplink: enp4s0
+          lldp_system_name: hw0076

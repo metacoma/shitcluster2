@@ -1,0 +1,202 @@
+---
+# Converge host-level monitoring agents on standalone (non-Kubernetes) hosts:
+# smartmontools/smartd, lldpd, snmpd.
+#
+# RUN FROM THE REPOSITORY ROOT (or via make, which cd's to the root and supplies
+# VAULT_ADDR/VAULT_TOKEN from the in-cluster vault-bootstrap secret):
+#
+#   make -C ansible ansible_standalone_run ANSIBLE_ARGS="--check --diff"
+#
+#   ansible/.venv/bin/ansible-playbook -i ansible/standalone/inventory.yml \
+#     ansible/standalone/agents.yml --check --diff
+#
+# Credentials: login/password for each host come from Vault
+# (kv/<vault_secret_path>#login, #password); the path is in the inventory's
+# host vars. Nothing secret is stored in Git or in the inventory.
+#
+# SNMP community is the same read-only community as cluster nodes
+# (kv/snmp#community); only the management subnet is allowed (these hosts are
+# polled on their 172.24.0.x management IPs, same as cluster nodes).
+
+- name: Require Vault credentials
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Fail early if VAULT_TOKEN is empty
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'VAULT_TOKEN') | length > 0
+        fail_msg: >-
+          VAULT_TOKEN is empty. Export VAULT_TOKEN or fetch it from the
+          vault-bootstrap secret before running this playbook.
+
+- name: Configure standalone host monitoring agents
+  hosts: standalone_nodes
+  become: true
+  gather_facts: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+  vars:
+    vault_addr: "{{ lookup('env', 'VAULT_ADDR') | default('http://172.25.1.4:8200', true) }}"
+    vault_token: "{{ lookup('env', 'VAULT_TOKEN') | default('', true) }}"
+
+    # Resolved per host from Vault KV v2; see vault_secret_path in inventory.
+    standalone_creds: >-
+      {{
+        lookup(
+          'community.hashi_vault.vault_kv2_get',
+          vault_secret_path,
+          engine_mount_point='kv',
+          url=vault_addr,
+          token=vault_token,
+          validate_certs=false
+        ).secret
+      }}
+    ansible_user: "{{ standalone_creds.login }}"
+    ansible_password: "{{ standalone_creds.password }}"
+
+    snmp_vault_mount: kv
+    snmp_vault_path: snmp
+    snmp_vault_key: community
+
+    snmpd_syslocation: "Mansion, management network"
+    snmpd_syscontact: "ops@mansion.metacoma.org"
+    snmpd_sysservices: 72
+
+    # Bind only to the host's management IP from inventory (`ip:`).
+    snmpd_agent_address: "udp:{{ ip }}:161"
+
+    snmpd_groups:
+      - name: librenms_ro
+        security_model: v2c
+        security_name: librenms_from_mgmt
+      - name: librenms_ro
+        security_model: v2c
+        security_name: librenms_from_pod
+
+    snmpd_accesses:
+      - group: librenms_ro
+        context: ""
+        security_model: any
+        security_level: noauth
+        prefix: exact
+        read: all
+        write: none
+        notif: none
+
+    snmpd_views:
+      - name: all
+        type: included
+        subtree: ".1"
+
+  pre_tasks:
+    - name: Require LLDP uplink for every standalone host
+      ansible.builtin.assert:
+        that:
+          - lldp_uplink | default('') | length > 0
+        fail_msg: >-
+          lldp_uplink is empty for {{ inventory_hostname }}. Set the physical
+          uplink interface in ansible/standalone/inventory.yml.
+
+    - name: Fetch SNMP community from Vault
+      ansible.builtin.set_fact:
+        snmp_ro_community: >-
+          {{
+            lookup(
+              'community.hashi_vault.vault_kv2_get',
+              snmp_vault_path,
+              engine_mount_point=snmp_vault_mount,
+              url=vault_addr,
+              token=vault_token,
+              validate_certs=false
+            ).secret[snmp_vault_key]
+          }}
+      no_log: true
+
+    - name: Build SNMPv2c security entries
+      ansible.builtin.set_fact:
+        snmpd_security_names:
+          - name: librenms_from_mgmt
+            source: "172.24.0.0/24"
+            community: "{{ snmp_ro_community }}"
+          - name: librenms_from_pod
+            source: "10.233.64.0/18"
+            community: "{{ snmp_ro_community }}"
+      no_log: true
+
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    # ---- smartmontools -------------------------------------------------
+    - name: Install smartmontools
+      ansible.builtin.apt:
+        name: smartmontools
+        state: present
+
+    - name: Ensure smartd service is enabled and running
+      ansible.builtin.service:
+        name: smartd
+        state: started
+        enabled: true
+
+    - name: Verify smartctl is available
+      ansible.builtin.command: smartctl --version
+      register: smartctl_version
+      changed_when: false
+
+    - name: Display smartctl version
+      ansible.builtin.debug:
+        var: smartctl_version.stdout_lines
+
+    # ---- lldpd ---------------------------------------------------------
+    - name: Install lldpd
+      ansible.builtin.apt:
+        name: lldpd
+        state: present
+
+    - name: Ensure lldpd configuration directory exists
+      ansible.builtin.file:
+        path: /etc/lldpd.d
+        state: directory
+        mode: "0755"
+
+    - name: Configure lldpd daemon arguments
+      ansible.builtin.copy:
+        dest: /etc/default/lldpd
+        mode: "0644"
+        content: |
+          DAEMON_ARGS="-I {{ lldp_uplink }}"
+      notify: Restart lldpd
+
+    - name: Configure LLDP timers and system name
+      ansible.builtin.copy:
+        dest: /etc/lldpd.d/10-standalone.conf
+        mode: "0644"
+        content: |
+          configure lldp tx-interval 30
+          configure lldp tx-hold 4
+          configure lldp portidsubtype ifname
+          configure system hostname {{ lldp_system_name | default(inventory_hostname) }}
+      notify: Restart lldpd
+
+    - name: Enable and start lldpd
+      ansible.builtin.service:
+        name: lldpd
+        state: started
+        enabled: true
+
+    # ---- snmpd ---------------------------------------------------------
+    - name: Configure read-only SNMPv2c
+      ansible.builtin.include_role:
+        name: chrisvanmeer.snmpd
+
+  handlers:
+    - name: Restart lldpd
+      ansible.builtin.service:
+        name: lldpd
+        state: restarted

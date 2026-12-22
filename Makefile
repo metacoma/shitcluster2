@@ -30,6 +30,11 @@ kubernetes:
 	@echo "==> Running kubespray in ansible/"
 	$(MAKE) -C ansible kubernetes 2>&1 | tee kubespray.log
 
+.PHONY: standalone
+standalone:
+	@echo "==> Configuring standalone hosts (smartmontools, lldpd, snmpd)"
+	$(MAKE) -C ansible ansible_standalone_run 2>&1 | tee standalone.log
+
 .PHONY: lldp
 lldp:
 	@echo "==> Installing LLDP on cluster nodes"

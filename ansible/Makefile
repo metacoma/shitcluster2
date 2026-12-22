@@ -46,6 +46,15 @@ ansible_ping: python_requirements
 ansible_edge_run: ansible_requirements
 	cd .. && VAULT_ADDR="$${VAULT_ADDR:-$(VAULT_ADDR)}" VAULT_TOKEN="$${VAULT_TOKEN:-$$(kubectl -n $(VAULT_NS) get secret $(VAULT_BOOTSTRAP_CONFIGMAP) -o jsonpath='{.data.root_token}' | base64 -d)}" ANSIBLE_ROLES_PATH=ansible/roles ansible/.venv/bin/ansible-playbook -i $(ANSIBLE_INVENTORY) $(EDGE_PLAYBOOK) $(ANSIBLE_ARGS)
 
+# Converge the standalone (non-cluster) hosts: smartmontools, lldpd, snmpd.
+# Same Vault token source as `snmp` / `ansible_edge_run`. Must run from the
+# REPOSITORY ROOT (`cd ..`) so the host_group_vars plugin does not pick up
+# ansible/group_vars (the kubespray set).
+#   make -C ansible ansible_standalone_run ANSIBLE_ARGS="--check --diff"
+#   make -C ansible ansible_standalone_run                 # real converge
+ansible_standalone_run: ansible_requirements
+	cd .. && VAULT_ADDR="$${VAULT_ADDR:-$(VAULT_ADDR)}" VAULT_TOKEN="$${VAULT_TOKEN:-$$(kubectl -n $(VAULT_NS) get secret $(VAULT_BOOTSTRAP_CONFIGMAP) -o jsonpath='{.data.root_token}' | base64 -d)}" ANSIBLE_ROLES_PATH="ansible/roles:$$HOME/.ansible/roles" ansible/.venv/bin/ansible-playbook -i ansible/standalone/inventory.yml ansible/standalone/agents.yml $(ANSIBLE_ARGS)
+
 lldp:
 	ANSIBLE_HOST_KEY_CHECKING=False make ansible_run ANSIBLE_ARGS="-vv --become --become-user=root lldp.yml"
 
