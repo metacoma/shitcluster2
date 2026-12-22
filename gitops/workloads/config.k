@@ -65,6 +65,12 @@ config = {
             }
         }
         namespace = "monitoring"
+        # Non-Kubernetes hosts exposing snmpd and smartctl_exporter on their
+        # management IPs (managed by ansible/standalone/agents.yml).
+        standalone_hosts = [
+            {name = "mcmp10", ip = "172.24.0.28"}
+            {name = "hw0076", ip = "172.24.0.2"}
+        ]
         alertmanager = {
             secret_name = "alert-manager"
             helm = {
@@ -101,6 +107,8 @@ config = {
                 repo = "https://prometheus-community.github.io/helm-charts"
                 chart_name = "prometheus-smartctl-exporter"
             }
+            # Port used by the systemd smartctl_exporter on standalone hosts.
+            standalone_port = 9633
         }
         blackbox_exporter = {
             helm = {
@@ -149,6 +157,8 @@ config = {
             community = "ref+vault://kv/snmp#community"
             scrape_interval = "30s"
             scrape_timeout = "20s"
+            # Modules for the Linux standalone hosts (net-snmp supports these).
+            standalone_modules = "if_mib,system,hrDevice,hrStorage"
             devices = {
                 openwrt = {
                     name = "openwrt-usadba"

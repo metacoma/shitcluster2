@@ -364,6 +364,31 @@ manifests = [
                     }
                 ]
             }
+            # SMART/disk health metrics from standalone smartctl_exporter services
+            # on non-Kubernetes hosts (mcmp10, hw0076), installed by the standalone
+            # Ansible playbook. Static labels node/instance use host names so the
+            # existing SMARTctl dashboard and disk VMRule alerts cover them.
+            {
+                job_name = "smartctl-exporter-standalone"
+                metrics_path = "/metrics"
+                scrape_interval = "60s"
+                scrape_timeout = "30s"
+                static_configs = [
+                    {
+                        targets = ["${h.ip}:${mon_cfg.smartctl_exporter.standalone_port}"]
+                        labels = {
+                            node = h.name
+                        }
+                    }
+                    for h in mon_cfg.standalone_hosts
+                ]
+                relabel_configs = [
+                    {
+                        source_labels = ["node"]
+                        target_label = "instance"
+                    }
+                ]
+            }
             # VLESS endpoint reachability: TCP probe through the blackbox exporter
             # (tcp_connect module added above). Emits probe_success for the REALITY
             # server the tunnel dials; losing it is the outage that motivated this
@@ -439,6 +464,16 @@ manifests = [
                             snmp_modules = mon_cfg.snmp_exporter.devices.dlink.modules
                         }
                     }
+                ] + [
+                    {
+                        targets = [h.ip]
+                        labels = {
+                            device = h.name
+                            device_type = "linux"
+                            snmp_modules = mon_cfg.snmp_exporter.standalone_modules
+                        }
+                    }
+                    for h in mon_cfg.standalone_hosts
                 ]
                 relabel_configs = [
                     {
@@ -1106,7 +1141,7 @@ manifests = [
                         },
                         {
                             "alert" = "DiskSmartExporterDown"
-                            "expr" = "up{job=\"smartctl-exporter\"} == 0"
+                            "expr" = "up{job=~\"smartctl-exporter.*\"} == 0"
                             "for" = "5m"
                             "labels" = {
                                 "severity" = "warning"

@@ -400,11 +400,16 @@ make -C ansible ansible_standalone_run ANSIBLE_ARGS="--check --diff"
 ```
 
 The playbook installs smartmontools/smartd, lldpd (physical uplink `enp4s0`,
-system hostname `mcmp10` / `hw0076`), and read-only SNMPv2c bound to each
-host's management IP (`ip:` in the standalone inventory). Login and password
-are read from Vault (`kv/mcmp10`, `kv/seed_node`, imported by
-`make sops_to_vault`); the make target supplies `VAULT_TOKEN` from the
-`vault-bootstrap` secret.
+system hostname `mcmp10` / `hw0076`), read-only SNMPv2c bound to each
+host's management IP (`ip:` in the standalone inventory), and
+`smartctl_exporter` v0.15.0 as a systemd service on `<management IP>:9633`
+(same version/metrics as the cluster smartctl-exporter DaemonSet). vm-agent
+scrapes the hosts as job `smartctl-exporter-standalone` (labels `node` and
+`instance` = host name), and the `snmp` scrape job includes both hosts as
+devices of type `linux`. Existing SMARTctl/SNMP Grafana dashboards and disk
+VMRule alerts apply to them automatically. Login and password are read from
+Vault (`kv/mcmp10`, `kv/seed_node`, imported by `make sops_to_vault`); the
+make target supplies `VAULT_TOKEN` from the `vault-bootstrap` secret.
 
 Cluster nodes get the host-level agents through the cluster-scoped playbooks:
 
