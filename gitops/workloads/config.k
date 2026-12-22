@@ -357,7 +357,7 @@ config = {
         image = "docker.io/metacoma/vless-xhttp-sing-box-lx@sha256:268b4237e402755f9889a4d198492a19ecb9ec0369c491b314017f12927e619c"
         server = "172.233.47.9"
         server_port = 443
-        config_revision = "3"
+        config_revision = "4"
         # Memory limit is intentionally GENEROUS (2Gi vs ~1.1Gi observed RSS): the
         # tunnel carries ~21k router routes, so an OOMKill makes them unreachable
         # until reschedule and traffic falls back to the RU uplink. requests cover
