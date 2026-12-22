@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Log volume by severity from Loki: ERROR / WARN / normal counts per 5m window + recent error/warn lines. Fast hybrid classification: Loki structured metadata detected_level (error/warn) with regex fallback only for detected_level=\"unknown\". Loki's own pod loki-0 is excluded. Alert thresholds: errors > 700/5m, warnings > 250/5m via Loki ruler -> Alertmanager.",
+  "description": "Общий график логов из Loki: серые — все сообщения, зелёные — норм сообщения, красные — err, жёлтые — warning. Фильтры namespace / pod / node (по умолчанию All). Классификация: Loki detected_level + regex fallback только для unknown. loki-0 исключён. Алерты: errors > 700/5m, warnings > 250/5m через Loki ruler -> Alertmanager.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -27,7 +27,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Errors in last 5m: Loki detected_level=\"error\" + regex fallback on detected_level=\"unknown\" (klog E/F, vless ERROR, etc). loki-0 excluded. Alert LogErrorsHigh fires above 700 / 5m.",
+      "description": "Все сообщения за последние 5m (кроме loki-0).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -38,16 +38,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#8E8E8E",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 500
-              },
-              {
-                "color": "red",
-                "value": 700
               }
             ]
           },
@@ -58,7 +50,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 0
       },
@@ -88,13 +80,13 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
         }
       ],
-      "title": "Errors (last 5m)",
+      "title": "Все сообщения (5m)",
       "type": "stat"
     },
     {
@@ -102,7 +94,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Warnings in last 5m: Loki detected_level=\"warn\" + regex fallback on detected_level=\"unknown\". loki-0 excluded. Alert LogWarningsHigh fires above 250 / 5m.",
+      "description": "Нормальные сообщения (total - err - warning) за последние 5m.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -113,16 +105,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#56A64B",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 150
-              },
-              {
-                "color": "red",
-                "value": 250
               }
             ]
           },
@@ -133,8 +117,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 6,
         "y": 0
       },
       "id": 2,
@@ -163,13 +147,13 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
         }
       ],
-      "title": "Warnings (last 5m)",
+      "title": "Норм сообщения (5m)",
       "type": "stat"
     },
     {
@@ -177,7 +161,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "All other log lines in last 5m, computed as total - errors - warnings. loki-0 excluded.",
+      "description": "ERROR/FATAL/PANIC за последние 5m: detected_level=error + regex fallback по unknown.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -188,7 +172,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#E24D42",
                 "value": null
               }
             ]
@@ -200,8 +184,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 12,
         "y": 0
       },
       "id": 3,
@@ -230,13 +214,13 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
+          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
         }
       ],
-      "title": "Normal logs (last 5m)",
+      "title": "Err (5m)",
       "type": "stat"
     },
     {
@@ -244,59 +228,19 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Errors per 5-minute window using Loki structured metadata detected_level=\"error\" plus regex fallback for unknown-level lines. Dashed threshold = alert threshold (700).",
+      "description": "WARN/WARNING за последние 5m: detected_level=warn + regex fallback по unknown.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
-          },
-          "custom": {
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
+            "mode": "thresholds"
           },
           "mappings": [],
-          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "#E5AC0E",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 500
-              },
-              {
-                "color": "red",
-                "value": 700
               }
             ]
           },
@@ -306,26 +250,28 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 5
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
       },
       "id": 4,
       "options": {
-        "legend": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -335,131 +281,25 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
-          "legendFormat": "errors",
-          "queryType": "range",
+          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "",
+          "queryType": "instant",
           "refId": "A"
         }
       ],
-      "title": "Error logs — count in 5m windows",
-      "type": "timeseries"
+      "title": "Warning (5m)",
+      "type": "stat"
     },
     {
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Warnings per 5-minute window using detected_level=\"warn\" plus regex fallback for unknown-level lines. Dashed threshold = alert threshold (250).",
+      "description": "Общий график: серый — все сообщения (total), зелёный — норм сообщения (total - err - warn), красный — err, жёлтый — warning. Ошибки/warnings вынесены на правую ось, чтобы spikes были видны рядом с общим потоком (~9000 сообщений/5m). Классификация: Loki detected_level + regex fallback для detected_level=\"unknown\". loki-0 исключён. Фильтры сверху: namespace / pod / node.",
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
-          },
-          "custom": {
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          },
-          "mappings": [],
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 150
-              },
-              {
-                "color": "red",
-                "value": 250
-              }
-            ]
-          },
-          "unit": "none",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 5
-      },
-      "id": 5,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "12.3.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
-          "legendFormat": "warnings",
-          "queryType": "range",
-          "refId": "A"
-        }
-      ],
-      "title": "Warning logs — count in 5m windows",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "description": "Total logs minus errors minus warnings per 5-minute window. loki-0 excluded.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
+            "mode": "palette-classic"
           },
           "custom": {
             "axisCenteredZero": false,
@@ -505,15 +345,124 @@
           "unit": "none",
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "все сообщения"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8E8E8E"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "норм сообщения"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56A64B"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "left"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "err"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E24D42"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warning"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E5AC0E"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 10
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
-        "h": 8,
+        "h": 12,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 5
       },
-      "id": 6,
+      "id": 5,
       "options": {
         "legend": {
           "calcs": [
@@ -537,13 +486,46 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
-          "legendFormat": "normal",
+          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))",
+          "legendFormat": "все сообщения",
           "queryType": "range",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
+          "legendFormat": "норм сообщения",
+          "queryType": "range",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "legendFormat": "err",
+          "queryType": "range",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "warning",
+          "queryType": "range",
+          "refId": "D"
         }
       ],
-      "title": "Normal logs — count in 5m windows",
+      "title": "Логи — все / норм / err / warning (5m)",
       "type": "timeseries"
     },
     {
@@ -551,7 +533,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Raw ERROR/WARN lines: structured detected_level error/warn plus regex fallback for unknown-level lines (limited to 100 lines per query, loki-0 excluded).",
+      "description": "Последние ERROR/WARN строки по выбранным namespace/pod/node (до 100 строк на запрос, loki-0 исключён): detected_level error/warn + regex fallback по unknown.",
       "fieldConfig": {
         "defaults": {},
         "overrides": []
@@ -560,9 +542,9 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 17
       },
-      "id": 7,
+      "id": 6,
       "options": {
         "dedupStrategy": "none",
         "enableLogDetails": true,
@@ -581,7 +563,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{namespace=~\".+\", pod!=\"loki-0\"} | detected_level=~\"error|warn\"",
+          "expr": "{namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=~\"error|warn\"",
           "legendFormat": "detected",
           "maxLines": 100,
           "queryType": "range",
@@ -593,14 +575,14 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `((?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s)|((?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s)`",
+          "expr": "{namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `((?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s)|((?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s)`",
           "legendFormat": "unknown-regex",
           "maxLines": 100,
           "queryType": "range",
           "refId": "B"
         }
       ],
-      "title": "Recent ERROR/WARN lines",
+      "title": "Последние ERROR/WARN",
       "type": "logs"
     }
   ],
@@ -611,7 +593,98 @@
     "alerting"
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "definition": "label_values(namespace)",
+        "description": "",
+        "hide": 0,
+        "includeAll": true,
+        "label": "namespace",
+        "multi": true,
+        "name": "namespace",
+        "options": [],
+        "query": "label_values(namespace)",
+        "refresh": 1,
+        "regex": "",
+        "skipVariable": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "definition": "label_values({namespace=~\"$namespace\", pod!=\"loki-0\"}, pod)",
+        "description": "",
+        "hide": 0,
+        "includeAll": true,
+        "label": "pod",
+        "multi": true,
+        "name": "pod",
+        "options": [],
+        "query": "label_values({namespace=~\"$namespace\", pod!=\"loki-0\"}, pod)",
+        "refresh": 1,
+        "regex": "",
+        "skipVariable": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "definition": "label_values({namespace=~\"$namespace\", pod=~\"$pod\", pod!=\"loki-0\"}, node)",
+        "description": "",
+        "hide": 0,
+        "includeAll": true,
+        "label": "node",
+        "multi": true,
+        "name": "node",
+        "options": [],
+        "query": "label_values({namespace=~\"$namespace\", pod=~\"$pod\", pod!=\"loki-0\"}, node)",
+        "refresh": 1,
+        "regex": "",
+        "skipVariable": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-1h",
@@ -621,5 +694,5 @@
   "timezone": "browser",
   "title": "Logs Overview (Loki)",
   "uid": "logs-overview",
-  "version": 2
+  "version": 3
 }
