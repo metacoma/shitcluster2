@@ -5,6 +5,7 @@ Full cluster deployment from scratch using Makefile targets.
 ## Prerequisites
 
 - SSH access to all cluster nodes (mcmp2–mcmp9, mcmp5 excluded)
+- SSH access to standalone hosts (mcmp10, hw0076/seed_node) via credentials from Vault (`kv/mcmp10`, `kv/seed_node`), imported by `make sops_to_vault`
 - `ansible`, `kubectl`, `helm` available on the management machine
 - `.env` file with required variables (see below)
 
@@ -92,6 +93,7 @@ Installed automatically via `ansible-galaxy install -r requirements.yml`:
 | Role | Used by |
 |------|---------|
 | `mrlesmithjr.netplan` | Network configuration (network.yml) |
+| `chrisvanmeer.snmpd` | Read-only SNMPv2c (`snmp.yml`, `standalone/agents.yml`) |
 
 ### On-cluster tools (installed during deployment)
 
@@ -261,6 +263,10 @@ vault kv get -mount=kv grafana
 vault kv get -mount=kv nats
 vault kv get -mount=kv sops/gitops
 # Expected: all secrets present with correct keys
+
+# Standalone host credentials (mcmp10, hw0076/seed_node)
+vault kv get -mount=kv mcmp10
+vault kv get -mount=kv seed_node
 ```
 
 ---
@@ -379,6 +385,50 @@ kubectl get applications -n argocd -o custom-columns=NAME:.metadata.name,SYNC:.s
 
 ---
 
+## Host monitoring agents (standalone hosts)
+
+Non-Kubernetes hosts `mcmp10` and `hw0076` (seed-node) are managed separately
+from the cluster. They live in their own inventory
+(`ansible/standalone/inventory.yml`) and playbook
+(`ansible/standalone/agents.yml`), so kubespray variables and the
+cluster-scoped playbooks never touch them. `make flow` does **not** include
+them.
+
+```bash
+make standalone                                      # real converge
+make -C ansible ansible_standalone_run ANSIBLE_ARGS="--check --diff"
+```
+
+The playbook installs smartmontools/smartd, lldpd (physical uplink `enp4s0`,
+system hostname `mcmp10` / `hw0076`), and read-only SNMPv2c bound to each
+host's management IP (`ip:` in the standalone inventory). Login and password
+are read from Vault (`kv/mcmp10`, `kv/seed_node`, imported by
+`make sops_to_vault`); the make target supplies `VAULT_TOKEN` from the
+`vault-bootstrap` secret.
+
+Cluster nodes get the host-level agents through the cluster-scoped playbooks:
+
+```bash
+make lldp
+make snmp
+make -C ansible ansible_run ANSIBLE_ARGS="--become install_smartmontools.yml"
+```
+
+**Verification:**
+```bash
+# SNMP community is stored in kv/snmp#community — do not hardcode or commit it
+export SNMP_COMMUNITY=$(vault kv get -field=community -mount=kv snmp)
+snmpget -v2c -c "$SNMP_COMMUNITY" 172.24.0.28 1.3.6.1.2.1.1.5.0   # mcmp10
+snmpget -v2c -c "$SNMP_COMMUNITY" 172.24.0.2  1.3.6.1.2.1.1.5.0   # hw0076
+
+# On each host:
+systemctl is-active smartd lldpd snmpd
+sudo ss -lnup | grep :161
+sudo lldpcli show neighbors
+```
+
+---
+
 ## Full deployment in one command
 
 ```bash
@@ -387,14 +437,16 @@ make flow
 
 Runs all steps in order:
 1. `kubernetes` (install only; use `make kubernetes_reset` separately if needed)
-2. `update_kubeconfig`
-3. `longhorn`
-4. `vault`
-5. `sops_to_vault`
-6. `argocd_prepare`
-7. `argocd`
-8. `argocd_infra_app`
-9. `argocd_workloads_app`
+2. `lldp`
+3. `update_kubeconfig`
+4. `longhorn`
+5. `vault`
+6. `sops_to_vault`
+7. `snmp`
+8. `argocd_prepare`
+9. `argocd`
+10. `argocd_infra_app`
+11. `argocd_workloads_app`
 
 ## Troubleshooting
 
