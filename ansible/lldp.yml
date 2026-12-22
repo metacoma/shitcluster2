@@ -15,7 +15,7 @@
 #   lldpcli show interfaces
 
 - name: Install and configure LLDP on cluster nodes
-  hosts: kube_control_plane:kube_node
+  hosts: k8s_cluster
   become: true
   gather_facts: true
 

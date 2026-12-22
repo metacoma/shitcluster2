@@ -5,7 +5,7 @@
 # PostgreSQL SIGURG, systemd, etc.). Remove once a fixed kernel or CRI-O
 # AppArmor profile is available.
 - name: Disable AppArmor unprivileged-unconfined restriction
-  hosts: all
+  hosts: k8s_cluster
   become: true
   tasks:
     - name: Persist sysctl in /etc/sysctl.d

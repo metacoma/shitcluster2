@@ -10,7 +10,7 @@
 # Ansible (network.yml / mrlesmithjr.netplan) becomes the single
 # source of truth for netplan via /etc/netplan/50-netplan.yaml
 # (NOT cloud-init's 50-cloud-init.yaml which cloud-init can wipe).
-- hosts: all
+- hosts: k8s_cluster
   become: true
   gather_facts: false
   any_errors_fatal: true

@@ -1,5 +1,5 @@
 ---
-- hosts: all
+- hosts: k8s_cluster
   become: true
   gather_facts: false
   any_errors_fatal: true

@@ -1,6 +1,6 @@
 ---
 - name: Disable WireGuard AppArmor profile
-  hosts: all
+  hosts: k8s_cluster
   become: true
   tasks:
     - name: Ensure disable directory exists

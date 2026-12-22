@@ -18,7 +18,7 @@
 #
 
 - name: Configure read-only SNMPv2c on all mcmp nodes
-  hosts: "kube_control_plane:kube_node"
+  hosts: k8s_cluster
   become: true
   gather_facts: true
 

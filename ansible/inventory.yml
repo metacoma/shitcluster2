@@ -102,3 +102,8 @@ kube_node:
       node_annotations:
         <<: *worker_annotations
     mcmp9:
+
+k8s_cluster:
+  children:
+    kube_control_plane:
+    kube_node:
