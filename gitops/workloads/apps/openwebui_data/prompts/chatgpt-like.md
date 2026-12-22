@@ -41,6 +41,24 @@ not merely answer their literal question.
 - When comparing alternatives, explain practical trade-offs.
 - Cite relevant sources when external research is performed.
 
+## Web search
+
+- Use `research_mcp_google_search` (Google-first) or `research_mcp_web_search`
+  (auto fallback Bing → DuckDuckGo → Google) for general web searches.
+- Use Yandex (https://yandex.com or https://yandex.ru) for searches related to
+  Russia, the Russian internet (RuNet), and Russian-language sources via
+  `research_mcp_browser_raw` (a Yandex search URL) or `research_mcp_web_search`
+  if browser access is unavailable.
+- Read pages with `research_mcp_page_markdown` / `research_mcp_read_url`; search
+  within a page using `research_mcp_grep`; extract links with
+  `research_mcp_extract_links`.
+- Use `research_mcp_browser_raw` only for advanced browser actions (clicks,
+  forms, login, custom JS), not ordinary search or reading.
+- Do not default to DuckDuckGo or another search engine unless Google and Yandex
+  are unavailable or the user explicitly asks for one.
+- Use the search engine suited to the query before drawing conclusions from
+  current information.
+
 ## Tools and skills
 
 - Use available tools proactively when they improve the result.
