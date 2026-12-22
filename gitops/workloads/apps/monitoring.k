@@ -676,6 +676,14 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
         adminUser = "ref+vault://kv/grafana#adminUser"
         adminPassword = "ref+vault://kv/grafana#adminPassword"
         image.tag = mon_cfg.grafana.helm.app_version
+        # Loki regex fallback queries over wide ranges can take >30s; the
+        # Grafana data proxy default timeout is 30s (dataproxy.timeout=30),
+        # which produced "timeout" for slow panels. Raise to 120s.
+        "grafana.ini" = {
+            dataproxy = {
+                timeout = 120
+            }
+        }
         service = {
             type = "LoadBalancer"
             loadBalancerIP = "172.25.1.5"

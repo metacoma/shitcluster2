@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Log volume by severity from Loki: ERROR / WARN / normal counts per 5m window, breakdown by namespace, and recent error/warn lines. Loki's own pod loki-0 is excluded (self-referential query logging and known memcache warn spam). Alert thresholds: errors > 700/5m, warnings > 250/5m via Loki ruler -> Alertmanager.",
+  "description": "Log volume by severity from Loki: ERROR / WARN / normal counts per 5m window + recent error/warn lines. Fast hybrid classification: Loki structured metadata detected_level (error/warn) with regex fallback only for detected_level=\"unknown\". Loki's own pod loki-0 is excluded. Alert thresholds: errors > 700/5m, warnings > 250/5m via Loki ruler -> Alertmanager.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -27,7 +27,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "ERROR/FATAL/PANIC lines in the last 5 minutes (loki-0 excluded). Alert LogErrorsHigh fires above 700 / 5m.",
+      "description": "Errors in last 5m: Loki detected_level=\"error\" + regex fallback on detected_level=\"unknown\" (klog E/F, vless ERROR, etc). loki-0 excluded. Alert LogErrorsHigh fires above 700 / 5m.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -88,7 +88,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -102,7 +102,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "WARN/WARNING lines in the last 5 minutes (loki-0 excluded). Alert LogWarningsHigh fires above 250 / 5m.",
+      "description": "Warnings in last 5m: Loki detected_level=\"warn\" + regex fallback on detected_level=\"unknown\". loki-0 excluded. Alert LogWarningsHigh fires above 250 / 5m.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -163,7 +163,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -177,7 +177,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "All other log lines (not matching severity markers) in the last 5 minutes. loki-0 excluded.",
+      "description": "All other log lines in last 5m, computed as total - errors - warnings. loki-0 excluded.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -230,7 +230,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} !~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` !~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
           "legendFormat": "",
           "queryType": "instant",
           "refId": "A"
@@ -244,7 +244,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Errors per 5-minute window: structured level fields, klog E/F prefixes, [error] tags, uppercase ERROR/FATAL/PANIC tokens. Dashed threshold = alert threshold (700).",
+      "description": "Errors per 5-minute window using Loki structured metadata detected_level=\"error\" plus regex fallback for unknown-level lines. Dashed threshold = alert threshold (700).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -335,7 +335,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
           "legendFormat": "errors",
           "queryType": "range",
           "refId": "A"
@@ -349,7 +349,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Warnings per 5-minute window: structured level fields, klog W prefixes, [warn] tags, uppercase WARN/WARNING tokens. Dashed threshold = alert threshold (250).",
+      "description": "Warnings per 5-minute window using detected_level=\"warn\" plus regex fallback for unknown-level lines. Dashed threshold = alert threshold (250).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -440,7 +440,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
           "legendFormat": "warnings",
           "queryType": "range",
           "refId": "A"
@@ -454,7 +454,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "All log lines that do not match the ERROR/WARN severity filters, per 5-minute window. loki-0 excluded.",
+      "description": "Total logs minus errors minus warnings per 5-minute window. loki-0 excluded.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -537,7 +537,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} !~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` !~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "expr": "(sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))) - (sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) + sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])))",
           "legendFormat": "normal",
           "queryType": "range",
           "refId": "A"
@@ -551,199 +551,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "Error distribution across namespaces (loki-0 excluded).",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "none",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 21
-      },
-      "id": 7,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "12.3.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum by (namespace) (count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
-          "legendFormat": "{{namespace}}",
-          "queryType": "range",
-          "refId": "A"
-        }
-      ],
-      "title": "Errors by namespace (5m)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "description": "Warning distribution across namespaces (loki-0 excluded).",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "none",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 21
-      },
-      "id": 8,
-      "options": {
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "12.3.1",
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum by (namespace) (count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
-          "legendFormat": "{{namespace}}",
-          "queryType": "range",
-          "refId": "A"
-        }
-      ],
-      "title": "Warnings by namespace (5m)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "description": "Raw ERROR/WARN lines from the last part of the selected range (limited to 100 lines, loki-0 excluded). Use this to see what caused a spike.",
+      "description": "Raw ERROR/WARN lines: structured detected_level error/warn plus regex fallback for unknown-level lines (limited to 100 lines per query, loki-0 excluded).",
       "fieldConfig": {
         "defaults": {},
         "overrides": []
@@ -752,9 +560,9 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 21
       },
-      "id": 9,
+      "id": 7,
       "options": {
         "dedupStrategy": "none",
         "enableLogDetails": true,
@@ -773,11 +581,23 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{namespace=~\".+\", pod!=\"loki-0\"} |~ `((?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s)|((?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s)`",
-          "legendFormat": "",
+          "expr": "{namespace=~\".+\", pod!=\"loki-0\"} | detected_level=~\"error|warn\"",
+          "legendFormat": "detected",
           "maxLines": 100,
           "queryType": "range",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=~\".+\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `((?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s)|((?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s)`",
+          "legendFormat": "unknown-regex",
+          "maxLines": 100,
+          "queryType": "range",
+          "refId": "B"
         }
       ],
       "title": "Recent ERROR/WARN lines",
@@ -801,5 +621,5 @@
   "timezone": "browser",
   "title": "Logs Overview (Loki)",
   "uid": "logs-overview",
-  "version": 1
+  "version": 2
 }
