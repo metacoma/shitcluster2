@@ -14,7 +14,12 @@ configmap_name = "singbox-config"
 # No DNS section on purpose: pod DNS goes through cluster coredns (direct rule below).
 # Secrets are resolved by vals at render time (ref+vault://).
 singbox_config = {
-    "log": {"level": "info"},
+    # fatal (not error/warn): sing-box logs "connection download closed: http2:
+    # response body closed" at ERROR for every closed tunnel connection (~26k
+    # lines/24h, ~65% of all cluster ERROR logs). Keep only fatal/panic logs.
+    # Bump vless_tunnel.config_revision in config.k when changing this config;
+    # sing-box reads it only at startup.
+    "log": {"level": "fatal"},
     "inbounds": [{
         "type": "tun",
         "tag": "tun-in",
