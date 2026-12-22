@@ -100,6 +100,11 @@ config = {
             }
         }
         smartctl_exporter = {
+            # The Helm chart still owns the Service/labels; its auto-scanning
+            # DaemonSet is pinned to an impossible nodeSelector in monitoring.k
+            # because smartctl --scan picks up Longhorn IET VIRTUAL-DISK block
+            # devices. The real DaemonSet is declared in monitoring.k with a
+            # wrapper that exports only physical disks.
             helm = {
                 release_name = "smartctl-exporter"
                 chart_version = "0.20.1"
@@ -107,6 +112,7 @@ config = {
                 repo = "https://prometheus-community.github.io/helm-charts"
                 chart_name = "prometheus-smartctl-exporter"
             }
+            image = "quay.io/prometheuscommunity/smartctl-exporter:v0.15.0"
             # Port used by the systemd smartctl_exporter on standalone hosts.
             standalone_port = 9633
         }
