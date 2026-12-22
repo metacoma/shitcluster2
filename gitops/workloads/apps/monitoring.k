@@ -281,6 +281,19 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
                         group_interval = "5m"
                         repeat_interval = "4h"
                     }
+                    {
+                        receiver = "logs-telegram"
+                        matchers = [
+                            'alert_group="logs"'
+                        ]
+                        group_by = [
+                            "alertname"
+                            "severity"
+                        ]
+                        group_wait = "10s"
+                        group_interval = "5m"
+                        repeat_interval = "2h"
+                    }
                 ]
             }
             receivers = [
@@ -337,6 +350,28 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
 
 *Details*
 ```{{ (index .Alerts 0).Annotations.description }}```
+"""
+                            parse_mode = "Markdown"
+                            send_resolved = False
+                        }
+                    ]
+                }
+                {
+                    name = "logs-telegram"
+                    telegram_configs = [
+                        {
+                            bot_token_file = "/etc/secrets/telegram_bot_token"
+                            chat_id = mon_cfg.notifications.telegram.chat_id
+                            message = r"""
+📊 *{{ .CommonLabels.alertname }}*  ({{ .CommonLabels.severity }})
+
+*What*
+• {{ (index .Alerts 0).Annotations.summary }}
+
+*Details*
+{{ (index .Alerts 0).Annotations.description }}
+
+Дашборд: Grafana → Logs Overview (Loki)
 """
                             parse_mode = "Markdown"
                             send_resolved = False
@@ -963,6 +998,9 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
             "bird-bgp.json" = file.read("apps/grafana_data/bird-bgp.json")
             "lact-gpu-metrics.json" = file.read("apps/grafana_data/lact-gpu-metrics.json")
             "network-traffic.json" = file.read("apps/grafana_data/network-traffic.json")
+            # Loki logs dashboard: err/warn/normal counts per 5m + namespace
+            # breakdown + recent ERROR/WARN lines (datasource uid loki).
+            "logs-overview.json" = file.read("apps/grafana_data/logs-overview.json")
         }
     }
     {

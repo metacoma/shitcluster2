@@ -1,0 +1,805 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Log volume by severity from Loki: ERROR / WARN / normal counts per 5m window, breakdown by namespace, and recent error/warn lines. Loki's own pod loki-0 is excluded (self-referential query logging and known memcache warn spam). Alert thresholds: errors > 700/5m, warnings > 250/5m via Loki ruler -> Alertmanager.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "ERROR/FATAL/PANIC lines in the last 5 minutes (loki-0 excluded). Alert LogErrorsHigh fires above 700 / 5m.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 500
+              },
+              {
+                "color": "red",
+                "value": 700
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Errors (last 5m)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "WARN/WARNING lines in the last 5 minutes (loki-0 excluded). Alert LogWarningsHigh fires above 250 / 5m.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 150
+              },
+              {
+                "color": "red",
+                "value": 250
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Warnings (last 5m)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "All other log lines (not matching severity markers) in the last 5 minutes. loki-0 excluded.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} !~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` !~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Normal logs (last 5m)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "Errors per 5-minute window: structured level fields, klog E/F prefixes, [error] tags, uppercase ERROR/FATAL/PANIC tokens. Dashed threshold = alert threshold (700).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 500
+              },
+              {
+                "color": "red",
+                "value": 700
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "legendFormat": "errors",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Error logs — count in 5m windows",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "Warnings per 5-minute window: structured level fields, klog W prefixes, [warn] tags, uppercase WARN/WARNING tokens. Dashed threshold = alert threshold (250).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 150
+              },
+              {
+                "color": "red",
+                "value": 250
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "warnings",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Warning logs — count in 5m windows",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "All log lines that do not match the ERROR/WARN severity filters, per 5-minute window. loki-0 excluded.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=~\".+\", pod!=\"loki-0\"} !~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` !~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "normal",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Normal logs — count in 5m windows",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "Error distribution across namespaces (loki-0 excluded).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (namespace) (count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m]))",
+          "legendFormat": "{{namespace}}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Errors by namespace (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "Warning distribution across namespaces (loki-0 excluded).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum by (namespace) (count_over_time({namespace=~\".+\", pod!=\"loki-0\"} |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m]))",
+          "legendFormat": "{{namespace}}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Warnings by namespace (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "Raw ERROR/WARN lines from the last part of the selected range (limited to 100 lines, loki-0 excluded). Use this to see what caused a spike.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "id": 9,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": false
+      },
+      "pluginVersion": "12.3.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "{namespace=~\".+\", pod!=\"loki-0\"} |~ `((?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s)|((?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s)`",
+          "legendFormat": "",
+          "maxLines": 100,
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent ERROR/WARN lines",
+      "type": "logs"
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": [
+    "loki",
+    "logs",
+    "alerting"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Logs Overview (Loki)",
+  "uid": "logs-overview",
+  "version": 1
+}
