@@ -1,4 +1,5 @@
 import k8s.api.core.v1 as k8s
+import k8s.api.apps.v1 as apps
 import config as cfg
 import ..argoproj.v1alpha1 as argoproj
 import yaml
@@ -69,9 +70,15 @@ manifests = [
         }
     }, sync={})
     monitoring_app(mon_cfg.smartctl_exporter.helm, values={
-        # DaemonSet must cover every node (workers + control-plane). The chart's
-        # default tolerations already allow NoSchedule taints; do not pin to workers.
+        # The chart still owns the Service and selector labels, but its own
+        # auto-scanning DaemonSet must not run: `smartctl --scan` picks up
+        # Longhorn iSCSI `IET VIRTUAL-DISK` block devices as fake disks.
+        # Pin the chart DaemonSet to an impossible nodeSelector (0 pods); the
+        # real exporter DaemonSet is `smartctl-exporter-filtered` below.
         fullnameOverride = "smartctl-exporter"
+        nodeSelector = {
+            "smartctl-exporter.metacoma.org/disabled" = "true"
+        }
         service = {
             port = 9633
         }
@@ -86,6 +93,117 @@ manifests = [
             }
         }
     }, sync={})
+    # Physical-disk-only smartctl exporter DaemonSet. Replaces the chart's
+    # auto-scan pod while keeping the same pod count (one per node) and the
+    # same Service/labels so the vm-agent scrape job and SMARTctl dashboard
+    # keep working unchanged.
+    k8s.ConfigMap {
+        metadata = {
+            name = "smartctl-exporter-filtered-script"
+            namespace = mon_cfg.namespace
+        }
+        data = {
+            "run.sh" = """#!/bin/sh
+set -eu
+
+SMARTCTL=/usr/sbin/smartctl
+EXPORTER=/bin/smartctl_exporter
+
+args=""
+for block in /sys/block/*; do
+    name=$(basename "$block")
+    case "$name" in
+        sd*|nvme*) ;;
+        *) continue ;;
+    esac
+
+    # Longhorn PVC block devices appear on the host as transient iSCSI
+    # `IET VIRTUAL-DISK` devices without real SMART data. Skip them; stale
+    # /dev nodes of detached Longhorn volumes are absent from /sys/block too.
+    model=$(cat "$block/device/model" 2>/dev/null || true)
+    vendor=$(cat "$block/device/vendor" 2>/dev/null || true)
+    case "$model $vendor" in
+        *VIRTUAL-DISK*|*IET*) continue ;;
+    esac
+
+    devno=$(cat "$block/dev" 2>/dev/null) || continue
+    major=$(echo "$devno" | cut -d: -f1)
+    minor=$(echo "$devno" | cut -d: -f2)
+    rm -f "/dev/$name"
+    mknod "/dev/$name" b "$major" "$minor"
+    chmod 660 "/dev/$name"
+    args="$args --smartctl.device=/dev/$name"
+done
+
+exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby --smartctl.interval=120s --web.listen-address=0.0.0.0:9633 --web.telemetry-path=/metrics $args
+"""
+        }
+    }
+    apps.DaemonSet {
+        metadata = {
+            name = "smartctl-exporter-filtered"
+            namespace = mon_cfg.namespace
+            labels = {
+                "app.kubernetes.io/name" = "prometheus-smartctl-exporter"
+                "app.kubernetes.io/instance" = "smartctl-exporter"
+            }
+        }
+        spec = {
+            selector.matchLabels = {
+                "app.kubernetes.io/name" = "prometheus-smartctl-exporter"
+                "app.kubernetes.io/instance" = "smartctl-exporter"
+            }
+            template = {
+                metadata.labels = {
+                    "app.kubernetes.io/name" = "prometheus-smartctl-exporter"
+                    "app.kubernetes.io/instance" = "smartctl-exporter"
+                }
+                spec = {
+                    tolerations = [{
+                        effect = "NoSchedule"
+                        operator = "Exists"
+                    }]
+                    containers = [{
+                        name = "main"
+                        image = mon_cfg.smartctl_exporter.image
+                        imagePullPolicy = "IfNotPresent"
+                        command = ["/bin/sh", "/scripts/run.sh"]
+                        securityContext = {
+                            privileged = True
+                            runAsUser = 0
+                        }
+                        ports = [{
+                            name = "http"
+                            containerPort = 9633
+                            protocol = "TCP"
+                        }]
+                        resources = {
+                            requests = {
+                                cpu = "50m"
+                                memory = "64Mi"
+                            }
+                            limits = {
+                                cpu = "200m"
+                                memory = "256Mi"
+                            }
+                        }
+                        volumeMounts = [{
+                            name = "script"
+                            mountPath = "/scripts"
+                            readOnly = True
+                        }]
+                    }]
+                    volumes = [{
+                        name = "script"
+                        configMap = {
+                            name = "smartctl-exporter-filtered-script"
+                            defaultMode = 493
+                        }
+                    }]
+                }
+            }
+        }
+    }
     monitoring_app(mon_cfg.blackbox_exporter.helm, values={
         nodeSelector = _config.nodeSelector.worker
         service.annotations = {

@@ -407,7 +407,10 @@ host's management IP (`ip:` in the standalone inventory), and
 scrapes the hosts as job `smartctl-exporter-standalone` (labels `node` and
 `instance` = host name), and the `snmp` scrape job includes both hosts as
 devices of type `linux`. Existing SMARTctl/SNMP Grafana dashboards and disk
-VMRule alerts apply to them automatically. Login and password are read from
+VMRule alerts apply to them automatically. In the cluster, the
+`smartctl-exporter` DaemonSet is wrapped by a small GitOps script that skips
+Longhorn iSCSI `IET VIRTUAL-DISK` block devices and exports only physical disks
+(one pod per node, same Service/scrape job). Login and password are read from
 Vault (`kv/mcmp10`, `kv/seed_node`, imported by `make sops_to_vault`); the
 make target supplies `VAULT_TOKEN` from the `vault-bootstrap` secret.
 
