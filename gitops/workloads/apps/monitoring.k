@@ -869,12 +869,15 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
             }
             "datasources-victorialogs.yaml" = {
                 apiVersion = 1
+                # Remove the old provisioned Loki datasource left in Grafana's DB.
+                deleteDatasources = [{
+                    name = "loki"
+                    orgId = 1
+                }]
                 datasources = [{
                     name = "VictoriaLogs"
                     type = "victoriametrics-logs-datasource"
-                    # Keep the old Loki UID so Tempo's tracesToLogsV2 reference
-                    # continues to resolve during the migration.
-                    uid = "loki"
+                    uid = "vlogs"
                     access = "proxy"
                     url = "http://${_config.observability.vlogs.helm.release_name}-victoria-logs-single-server.${_config.observability.namespace}.svc:9428"
                     editable = False
@@ -892,7 +895,7 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
                     jsonData = {
                         httpMethod = "GET"
                         serviceMap.datasourceUid = "vm"
-                        tracesToLogsV2.datasourceUid = "loki"
+                        tracesToLogsV2.datasourceUid = "vlogs"
                         tracesToMetrics.datasourceUid = "vm"
                         nodeGraph.enabled = True
                     }
@@ -1009,7 +1012,7 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
             "lact-gpu-metrics.json" = file.read("apps/grafana_data/lact-gpu-metrics.json")
             "network-traffic.json" = file.read("apps/grafana_data/network-traffic.json")
             # VictoriaLogs logs dashboard: err/warn/normal counts per 5m +
-            # namespace breakdown + recent ERROR/WARN lines (datasource uid loki).
+            # namespace breakdown + recent ERROR/WARN lines (datasource uid vlogs).
             "logs-overview.json" = file.read("apps/grafana_data/logs-overview.json")
         }
     }
