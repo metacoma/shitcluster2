@@ -279,6 +279,10 @@ _pi_models_json_for = lambda profile : any -> str {
                     input = ["text", "image"]
                     contextWindow = 524288
                     maxTokens = profile.maxTokens
+                    # Pi hides xhigh/max unless explicitly mapped. Deep needs
+                    # thinkingLevelMap max -> max so defaultThinkingLevel=max
+                    # is not clamped to high.
+                    thinkingLevelMap = profile.thinkingLevelMap
                 }]
             }
         }
@@ -379,6 +383,15 @@ _open_terminal_deployments = [
             template = {
                 metadata = {
                     labels = {app = _terminal_resource_name(profile)}
+                    annotations = {
+                        # Roll the pod on ConfigMap changes; subPath mounts do not hot-reload.
+                        "openwebui.metacoma.org/pi-config-revision" = json.encode({
+                            models = _pi_models_json_for(profile)
+                            settings = _pi_settings_json_for(profile)
+                            mcp = _pi_mcp_json
+                            append = _pi_append_system_md
+                        })
+                    }
                 }
                 spec = {
                     nodeSelector = _config.nodeSelector.worker

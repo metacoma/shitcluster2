@@ -666,9 +666,9 @@ config = {
             # Each has its own PVC, ConfigMap, Deployment, Service and Open WebUI
             # machine connection id (fast/normal/deep).
             profiles = [
-                {name = "fast", maxTokens = 49152, thinkingLevel = "low"}
-                {name = "normal", maxTokens = 65536, thinkingLevel = "medium"}
-                {name = "deep", maxTokens = 131072, thinkingLevel = "max"}
+                {name = "fast", maxTokens = 49152, thinkingLevel = "low", thinkingLevelMap = {}}
+                {name = "normal", maxTokens = 65536, thinkingLevel = "medium", thinkingLevelMap = {}}
+                {name = "deep", maxTokens = 131072, thinkingLevel = "max", thinkingLevelMap = {max = "max"}}
             ]
         }
         pi = {
