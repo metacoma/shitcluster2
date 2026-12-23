@@ -662,6 +662,14 @@ config = {
             # Tag 0.19.4-pi1.10.0-kcl0.11.2; pinned by digest for immutable pulls.
             image = "ghcr.io/metacoma/open-terminal-custom@sha256:60b280132c09ec127ef5c30356947568d70fcb2ea9c5a722041136feabe3f8c3"
             port = 8000
+            # One separate Open Terminal instance + Pi profile per entry.
+            # Each has its own PVC, ConfigMap, Deployment, Service and Open WebUI
+            # machine connection id (fast/normal/deep).
+            profiles = [
+                {name = "fast", maxTokens = 49152, thinkingLevel = "low"}
+                {name = "normal", maxTokens = 65536, thinkingLevel = "medium"}
+                {name = "deep", maxTokens = 131072, thinkingLevel = "max"}
+            ]
         }
         pi = {
             cli_version = "1.10.0"
