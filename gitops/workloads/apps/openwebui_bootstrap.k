@@ -67,17 +67,21 @@ _bootstrap_job = batch.Job {
                 automountServiceAccountToken = False
                 nodeSelector = _config.nodeSelector.worker
                 # Prefer the node already running Open WebUI so the image is
-                # already cached there, the script tolerates API startup delay.
+                # already cached there. Keep it preferred-only: after Open WebUI
+                # is rescheduled, the matching node may not have CPU for this Job.
                 affinity = {
                     podAffinity = {
-                        requiredDuringSchedulingIgnoredDuringExecution = [{
-                            labelSelector = {
-                                matchLabels = {
-                                    "app.kubernetes.io/instance" = "openwebui"
-                                    "app.kubernetes.io/component" = "open-webui"
+                        preferredDuringSchedulingIgnoredDuringExecution = [{
+                            weight = 100
+                            podAffinityTerm = {
+                                labelSelector = {
+                                    matchLabels = {
+                                        "app.kubernetes.io/instance" = "openwebui"
+                                        "app.kubernetes.io/component" = "open-webui"
+                                    }
                                 }
+                                topologyKey = "kubernetes.io/hostname"
                             }
-                            topologyKey = "kubernetes.io/hostname"
                         }]
                     }
                 }
