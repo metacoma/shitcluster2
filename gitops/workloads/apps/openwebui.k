@@ -274,9 +274,9 @@ _pi_models_json = json.encode({
                 # and vision enabled (images: true, input modalities text+image).
                 input = ["text", "image"]
                 contextWindow = 524288
-                # DeepSeek V4.1 Flash output limit from Pi's model catalog;
-                # Pi clamps maxTokens to remaining context per request.
-                maxTokens = 384000
+                # Restored previous output cap; Maya enforces prompt + max_tokens
+                # against the 524288 context and has no separate output limit.
+                maxTokens = 32768
             }]
         }
     }
