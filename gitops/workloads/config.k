@@ -198,13 +198,13 @@ config = {
     }
     observability = {
         namespace = "observability"
-        loki = {
+        vlogs = {
             helm = {
-                repo = "https://grafana.github.io/helm-charts"
-                release_name = "loki"
-                chart_version = "6.49.0"
-                app_version = "3.6.3"
-                chart_name = "loki"
+                repo = "https://victoriametrics.github.io/helm-charts/"
+                release_name = "vls"
+                chart_version = "0.13.15"
+                app_version = "v1.56.0"
+                chart_name = "victoria-logs-single"
             }
         }
         tempo = {
