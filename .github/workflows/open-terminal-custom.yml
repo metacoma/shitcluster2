@@ -53,8 +53,12 @@ jobs:
             set -eu
             pi --version
             kcl version
+            rg --version
+            kubectl version --client
             command -v pi
             command -v kcl
+            command -v rg
+            command -v kubectl
           '
 
       - name: Login to GHCR
