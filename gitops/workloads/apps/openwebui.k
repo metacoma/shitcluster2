@@ -8,7 +8,10 @@ _config = cfg.config
 ow = _config.openwebui
 pg = ow.postgres
 term = ow.terminal
+pi = ow.pi
 _ns = ow.namespace
+
+_pi_config_name = term.name + "-pi-config"
 
 _default_model = "openai/deepseek-v4.1-flash"
 
@@ -252,6 +255,59 @@ _postgres_service = {
     }
 }
 
+# --- Pi coding agent config for Open Terminal ---
+# models.json keeps the LiteLLM key out of Git: Pi expands $LITELLM_API_KEY from
+# the container env, which is sourced from openwebui-secrets (OPENAI_API_KEY).
+_pi_models_json = json.encode({
+    providers = {
+        litellm = {
+            name = "LiteLLM (ai.mansion.metacoma.org)"
+            baseUrl = pi.litellm_base_url
+            api = "openai-completions"
+            apiKey = "$LITELLM_API_KEY"
+            models = [{
+                id = pi.model
+                name = "DeepSeek V4.1 Flash"
+                reasoning = True
+                input = ["text"]
+                contextWindow = 131072
+                maxTokens = 32768
+            }]
+        }
+    }
+})
+
+_pi_settings_json = json.encode({
+    defaultProvider = pi.provider
+    defaultModel = pi.model
+    defaultProjectTrust = "always"
+    defaultThinkingLevel = "high"
+    compaction = {enabled = False}
+    theme = "dark"
+})
+
+_pi_mcp_json = json.encode({
+    mcpServers = {
+        mcphub = {
+            url = pi.mcphub_url
+            exposure = "direct"
+            description = "MCPhub MCP gateway"
+        }
+    }
+})
+
+_open_terminal_pi_config = k8s.ConfigMap {
+    metadata = {
+        name = _pi_config_name
+        namespace = _ns
+    }
+    data = {
+        "models.json" = _pi_models_json
+        "settings.json" = _pi_settings_json
+        "mcp.json" = _pi_mcp_json
+    }
+}
+
 # --- Open Terminal (code execution "machine") ---
 _open_terminal_pvc = k8s.PersistentVolumeClaim {
     metadata = {
@@ -292,6 +348,31 @@ _open_terminal_deployment = {
                 # Open Terminal image runs as uid 1000 ("user"); make the fresh Longhorn
                 # volume writable for the container's non-root user.
                 securityContext = {fsGroup = 1000}
+                initContainers = [{
+                    # Install the pinned Pi CLI once per workspace PVC and make the
+                    # ~/.pi/agent directory writable by the container user (uid 1000).
+                    name = "pi-install"
+                    image = term.image
+                    imagePullPolicy = "IfNotPresent"
+                    securityContext = {runAsUser = 0}
+                    env = [
+                        {name = "HOME", value = "/home/user"}
+                        {name = "NPM_CONFIG_PREFIX", value = "/home/user/.local"}
+                        {name = "NPM_CONFIG_CACHE", value = "/tmp/npm-cache"}
+                    ]
+                    command = ["sh", "-ce", """
+set -eu
+if ! /home/user/.local/bin/pi --version 2>/dev/null | grep -qx '${pi.cli_version}'; then
+  mkdir -p /home/user/.local /tmp/npm-cache
+  npm install -g --prefix /home/user/.local --ignore-scripts --no-audit --no-fund \
+    "@earendil-works/pi-coding-agent@${pi.cli_version}"
+  rm -rf /tmp/npm-cache
+fi
+mkdir -p /home/user/.pi/agent/sessions
+chown -R 1000:1000 /home/user/.local /home/user/.pi
+"""]
+                    volumeMounts = [{name = "data", mountPath = "/home/user"}]
+                }]
                 containers = [{
                     name = term.name
                     image = term.image
@@ -308,11 +389,39 @@ _open_terminal_deployment = {
                                 key = "OPEN_TERMINAL_API_KEY"
                             }
                         }
+                    }, {
+                        name = "LITELLM_API_KEY"
+                        valueFrom = {
+                            secretKeyRef = {
+                                name = "openwebui-secrets"
+                                key = "OPENAI_API_KEY"
+                            }
+                        }
                     }]
-                    volumeMounts = [{
-                        name = "data"
-                        mountPath = "/home/user"
-                    }]
+                    volumeMounts = [
+                        {
+                            name = "data"
+                            mountPath = "/home/user"
+                        }
+                        {
+                            name = "pi-config"
+                            mountPath = "/home/user/.pi/agent/models.json"
+                            subPath = "models.json"
+                            readOnly = True
+                        }
+                        {
+                            name = "pi-config"
+                            mountPath = "/home/user/.pi/agent/settings.json"
+                            subPath = "settings.json"
+                            readOnly = True
+                        }
+                        {
+                            name = "pi-config"
+                            mountPath = "/home/user/.pi/agent/mcp.json"
+                            subPath = "mcp.json"
+                            readOnly = True
+                        }
+                    ]
                     livenessProbe = {
                         httpGet = {path = "/health", port = "http"}
                         periodSeconds = 30
@@ -339,6 +448,11 @@ _open_terminal_deployment = {
                     name = "data"
                     persistentVolumeClaim = {
                         claimName = "open-terminal-data"
+                    }
+                }, {
+                    name = "pi-config"
+                    configMap = {
+                        name = _pi_config_name
                     }
                 }]
             }
@@ -548,6 +662,7 @@ manifests = [
     _postgres_statefulset
     _postgres_service
     _open_terminal_pvc
+    _open_terminal_pi_config
     _open_terminal_deployment
     _open_terminal_service
     _openwebui_app
