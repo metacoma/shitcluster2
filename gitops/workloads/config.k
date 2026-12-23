@@ -543,6 +543,7 @@ config = {
     litellm = {
         namespace = "ai"
         ingress_host = "litellm.mansion.metacoma.org"
+        ai_ingress_host = "ai.mansion.metacoma.org"
         master_key = "ref+vault://kv/litellm#master_key"
         backend_host = "mcmp10.mgmt.mansion.shitcluster.io"
         # Project Maya server on mcmp10 (port 8081, api_key from ~/project-maya)
@@ -626,6 +627,7 @@ config = {
     openwebui = {
         namespace = "openwebui"
         ingress_host = "openwebui.mansion.metacoma.org"
+        chat_ingress_host = "chat.mansion.metacoma.org"
         admin_email = "ryabin.ss@gmail.com"
         admin_name = "bebebeka"
         litellm_base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
