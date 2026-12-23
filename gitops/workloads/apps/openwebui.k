@@ -68,6 +68,7 @@ _openwebui_secret = k8s.Secret {
         TOOL_SERVER_CONNECTIONS = _tool_server_connections
         MACHINE_CONNECTIONS = _machine_connections
         RESEARCH_MCP_TOKEN = ow.research_mcp_token
+        GH_TOKEN = ow.github_token
         OPEN_TERMINAL_API_KEY = ow.open_terminal_api_key
     }
 }
@@ -403,6 +404,14 @@ _open_terminal_deployment = {
                             secretKeyRef = {
                                 name = "openwebui-secrets"
                                 key = "RESEARCH_MCP_TOKEN"
+                            }
+                        }
+                    }, {
+                        name = "GH_TOKEN"
+                        valueFrom = {
+                            secretKeyRef = {
+                                name = "openwebui-secrets"
+                                key = "GH_TOKEN"
                             }
                         }
                     }]
