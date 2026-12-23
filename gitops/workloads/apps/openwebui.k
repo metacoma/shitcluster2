@@ -354,23 +354,13 @@ _open_terminal_deployment = {
                     name = "pi-install"
                     image = term.image
                     imagePullPolicy = "IfNotPresent"
-                    securityContext = {runAsUser = 0}
+                    securityContext = {runAsUser = 0, runAsGroup = 0}
                     env = [
                         {name = "HOME", value = "/home/user"}
                         {name = "NPM_CONFIG_PREFIX", value = "/home/user/.local"}
                         {name = "NPM_CONFIG_CACHE", value = "/tmp/npm-cache"}
                     ]
-                    command = ["sh", "-ce", """
-set -eu
-if ! /home/user/.local/bin/pi --version 2>/dev/null | grep -qx '${pi.cli_version}'; then
-  mkdir -p /home/user/.local /tmp/npm-cache
-  npm install -g --prefix /home/user/.local --ignore-scripts --no-audit --no-fund \
-    "@earendil-works/pi-coding-agent@${pi.cli_version}"
-  rm -rf /tmp/npm-cache
-fi
-mkdir -p /home/user/.pi/agent/sessions
-chown -R 1000:1000 /home/user/.local /home/user/.pi
-"""]
+                    command = ["sh", "-ce", "set -eu; if ! /home/user/.local/bin/pi --version 2>/dev/null | grep -qx '${pi.cli_version}'; then mkdir -p /home/user/.local /tmp/npm-cache; npm install -g --prefix /home/user/.local --ignore-scripts --no-audit --no-fund \"@earendil-works/pi-coding-agent@${pi.cli_version}\"; rm -rf /tmp/npm-cache; fi; mkdir -p /home/user/.pi/agent/sessions; chown -R 1000:1000 /home/user/.local /home/user/.pi"]
                     volumeMounts = [{name = "data", mountPath = "/home/user"}]
                 }]
                 containers = [{
