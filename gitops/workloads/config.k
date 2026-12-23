@@ -638,6 +638,9 @@ config = {
         open_terminal_api_key = "ref+vault://kv/openwebui#open_terminal_api_key"
         research_mcp_url = "http://172.25.255.209:18766/mcp"
         research_mcp_token = "ref+vault://kv/openwebui#research_mcp_token"
+        # GitHub token from SOPS vault_data.metacoma.github (exported to kv/metacoma#github),
+        # injected as GH_TOKEN for gh CLI inside the Open Terminal pod.
+        github_token = "ref+vault://kv/metacoma#github"
         helm = {
             repo = "https://helm.openwebui.com/"
             chart_name = "open-webui"
@@ -654,9 +657,10 @@ config = {
         }
         terminal = {
             name = "open-terminal"
-            # Custom image: open-terminal:0.19.4 + Pi 1.10.0 + KCL 0.11.2 + ripgrep + kubectl 1.35.4.
+            # Custom image: open-terminal:0.19.4 + Pi 1.10.0 + KCL 0.11.2 + ripgrep + kubectl 1.35.4
+            # + jq + yq 4.55.1 + gh 2.108.0 + mermaid-cli 12.2.0.
             # Tag 0.19.4-pi1.10.0-kcl0.11.2; pinned by digest for immutable pulls.
-            image = "ghcr.io/metacoma/open-terminal-custom@sha256:f2fdeda5289cdd84647565acb2f9b71a376e2dd488f122bc995898aa327f50d7"
+            image = "ghcr.io/metacoma/open-terminal-custom@sha256:60b280132c09ec127ef5c30356947568d70fcb2ea9c5a722041136feabe3f8c3"
             port = 8000
         }
         pi = {
