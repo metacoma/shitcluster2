@@ -270,9 +270,13 @@ _pi_models_json = json.encode({
                 id = pi.model
                 name = "DeepSeek V4.1 Flash"
                 reasoning = True
-                input = ["text"]
-                contextWindow = 131072
-                maxTokens = 32768
+                # Project Maya's current deepseek-v4.1-flash run has context 524288
+                # and vision enabled (images: true, input modalities text+image).
+                input = ["text", "image"]
+                contextWindow = 524288
+                # DeepSeek V4.1 Flash output limit from Pi's model catalog;
+                # Pi clamps maxTokens to remaining context per request.
+                maxTokens = 384000
             }]
         }
     }
