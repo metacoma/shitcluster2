@@ -2,9 +2,7 @@
 #
 # Rules are evaluated by the standalone vmalert-vlogs deployment (LogsQL
 # stats_query API). Classification happens at query time with case-insensitive
-# severity-word regexes on the message. pod="loki-0" is excluded on purpose
-# (Loki logs its own query strings and backgroundCache warnings, which
-# otherwise fake an error/warn baseline).
+# severity-word regexes on the message.
 #
 # Thresholds were derived from a 24h baseline (5m buckets):
 #   errors: median 110, p99 462, max 500  -> N_err  = 700
@@ -18,7 +16,7 @@ groups:
     rules:
       - alert: LogErrorsHigh
         expr: >-
-          namespace:~".+" pod:!="loki-0" _msg:~"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )" | stats count() as errors | filter errors:>700
+          namespace:~".+" _msg:~"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )" | stats count() as errors | filter errors:>700
         for: 0s
         labels:
           severity: critical
@@ -28,7 +26,7 @@ groups:
           description: "Количество ERROR/FATAL/PANIC логов превысило порог 700 за 5 минут. Откройте дашборд Grafana «Logs Overview (VictoriaLogs)»."
       - alert: LogWarningsHigh
         expr: >-
-          namespace:~".+" pod:!="loki-0" _msg:~"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )" | stats count() as warns | filter warns:>250
+          namespace:~".+" _msg:~"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )" | stats count() as warns | filter warns:>250
         for: 0s
         labels:
           severity: warning
