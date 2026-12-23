@@ -654,9 +654,9 @@ config = {
         }
         terminal = {
             name = "open-terminal"
-            # Custom image: open-terminal:0.19.4 + Pi 1.10.0 + KCL 0.11.2.
+            # Custom image: open-terminal:0.19.4 + Pi 1.10.0 + KCL 0.11.2 + ripgrep + kubectl 1.35.4.
             # Tag 0.19.4-pi1.10.0-kcl0.11.2; pinned by digest for immutable pulls.
-            image = "ghcr.io/metacoma/open-terminal-custom@sha256:9d985ee8bd98c9b0f0c17113539ed71dfcb8b741309fdd81e3b49be48b52ac54"
+            image = "ghcr.io/metacoma/open-terminal-custom@sha256:f2fdeda5289cdd84647565acb2f9b71a376e2dd488f122bc995898aa327f50d7"
             port = 8000
         }
         pi = {
