@@ -349,18 +349,14 @@ _open_terminal_deployment = {
                 # volume writable for the container's non-root user.
                 securityContext = {fsGroup = 1000}
                 initContainers = [{
-                    # Install the pinned Pi CLI once per workspace PVC and make the
-                    # ~/.pi/agent directory writable by the container user (uid 1000).
-                    name = "pi-install"
+                    # Pi and KCL are baked into term.image; prepare writable PVC
+                    # directories and drop the old Pi symlink installed by earlier
+                    # revisions so /usr/local/bin/pi from the image is used.
+                    name = "prepare"
                     image = term.image
                     imagePullPolicy = "IfNotPresent"
                     securityContext = {runAsUser = 0, runAsGroup = 0}
-                    env = [
-                        {name = "HOME", value = "/home/user"}
-                        {name = "NPM_CONFIG_PREFIX", value = "/home/user/.local"}
-                        {name = "NPM_CONFIG_CACHE", value = "/tmp/npm-cache"}
-                    ]
-                    command = ["sh", "-ce", "set -eu; if ! /home/user/.local/bin/pi --version 2>/dev/null | grep -qx '${pi.cli_version}'; then mkdir -p /home/user/.local /tmp/npm-cache; npm install -g --prefix /home/user/.local --ignore-scripts --no-audit --no-fund \"@earendil-works/pi-coding-agent@${pi.cli_version}\"; rm -rf /tmp/npm-cache; fi; mkdir -p /home/user/.pi/agent/sessions; chown -R 1000:1000 /home/user/.local /home/user/.pi"]
+                    command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl; chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl"]
                     volumeMounts = [{name = "data", mountPath = "/home/user"}]
                 }]
                 containers = [{
@@ -387,6 +383,12 @@ _open_terminal_deployment = {
                                 key = "OPENAI_API_KEY"
                             }
                         }
+                    }, {
+                        name = "KCL_CACHE_PATH"
+                        value = "/home/user/.cache/kcl"
+                    }, {
+                        name = "KCL_PKG_PATH"
+                        value = "/home/user/.cache/kcl"
                     }]
                     volumeMounts = [
                         {
