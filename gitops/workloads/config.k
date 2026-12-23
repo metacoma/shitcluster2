@@ -657,6 +657,13 @@ config = {
             image = "ghcr.io/open-webui/open-terminal:0.19.4"
             port = 8000
         }
+        pi = {
+            cli_version = "1.10.0"
+            provider = "litellm"
+            model = "openai/deepseek-v4.1-flash"
+            litellm_base_url = "https://ai.mansion.metacoma.org/v1"
+            mcphub_url = "https://mcphub.mansion.metacoma.org/mcp"
+        }
         storage = {
             data = "10Gi"
             postgres = "5Gi"
@@ -697,7 +704,7 @@ config = {
         # (см. репо metacoma/pi-agent, commit 8fa6ec8)
         image = "ghcr.io/metacoma/pi-agent:8fa6ec87d3d938111a3021110512b9af7f50d945"
         provider = "litellm"
-        model = "openai/deepseek-exp"
+        model = "openai/deepseek-v4.1-flash"
         vault = {
             addr = "ref+vault://kv/vault#addr"
         }

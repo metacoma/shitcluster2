@@ -23,7 +23,7 @@ _settings_json = """{
   ],
   "theme": "dark",
   "defaultProvider": "litellm",
-  "defaultModel": "openai/deepseek-v4-flash-q3",
+  "defaultModel": "openai/deepseek-v4.1-flash",
   "defaultProjectTrust": "always",
   "compaction": {
     "enabled": false
