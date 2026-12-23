@@ -55,10 +55,21 @@ jobs:
             kcl version
             rg --version
             kubectl version --client
+            jq --version
+            yq --version
+            gh --version
+            mmdc --version
             command -v pi
             command -v kcl
             command -v rg
             command -v kubectl
+            command -v jq
+            command -v yq
+            command -v gh
+            command -v mmdc
+            printf "flowchart LR\n  A --> B\n" > /tmp/mermaid-smoke.mmd
+            mmdc -i /tmp/mermaid-smoke.mmd -o /tmp/mermaid-smoke.svg
+            test -s /tmp/mermaid-smoke.svg
           '
 
       - name: Login to GHCR
