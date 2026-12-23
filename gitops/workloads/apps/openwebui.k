@@ -402,6 +402,7 @@ _openwebui_values = {
         enabled = True
         class = "nginx"
         host = ow.ingress_host
+        additionalHosts = [ow.chat_ingress_host]
         tls = True
         existingSecret = "mansion-net-tls"
         annotations = {

@@ -204,6 +204,21 @@ _model_list = [
     }
 ]
 
+_litellm_ingress_paths = [
+    {
+        path = "/"
+        pathType = "Prefix"
+        backend = {
+            service = {
+                name = ll.helm.release_name
+                port = {
+                    number = 4000
+                }
+            }
+        }
+    }
+]
+
 manifests = [
     # 1. Namespace
     k8s.Namespace {
@@ -237,7 +252,7 @@ manifests = [
         spec = {
             tls = [
                 {
-                    hosts = [ll.ingress_host]
+                    hosts = [ll.ingress_host, ll.ai_ingress_host]
                     secretName = "mansion-net-tls"
                 }
             ]
@@ -245,20 +260,13 @@ manifests = [
                 {
                     host = ll.ingress_host
                     http = {
-                        paths = [
-                            {
-                                path = "/"
-                                pathType = "Prefix"
-                                backend = {
-                                    service = {
-                                        name = ll.helm.release_name
-                                        port = {
-                                            number = 4000
-                                        }
-                                    }
-                                }
-                            }
-                        ]
+                        paths = _litellm_ingress_paths
+                    }
+                }
+                {
+                    host = ll.ai_ingress_host
+                    http = {
+                        paths = _litellm_ingress_paths
                     }
                 }
             ]
