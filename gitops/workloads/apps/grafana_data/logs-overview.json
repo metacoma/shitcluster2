@@ -5,7 +5,7 @@
         "builtIn": 1,
         "datasource": {
           "type": "victoriametrics-logs-datasource",
-          "uid": "loki"
+          "uid": "vlogs"
         },
         "enable": true,
         "hide": true,
@@ -25,7 +25,7 @@
     {
       "datasource": {
         "type": "victoriametrics-logs-datasource",
-        "uid": "loki"
+        "uid": "vlogs"
       },
       "description": "All messages in the last 5 minutes (loki-0 excluded).",
       "fieldConfig": {
@@ -77,7 +77,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total",
@@ -91,7 +91,7 @@
     {
       "datasource": {
         "type": "victoriametrics-logs-datasource",
-        "uid": "loki"
+        "uid": "vlogs"
       },
       "description": "Normal messages (total - err - warning) in the last 5 minutes.",
       "fieldConfig": {
@@ -143,7 +143,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total, count() if (_msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\") as errors, count() if (_msg:~\"(?i)(warn|warning)\") as warnings | math total - errors - warnings as normal | fields normal",
@@ -157,7 +157,7 @@
     {
       "datasource": {
         "type": "victoriametrics-logs-datasource",
-        "uid": "loki"
+        "uid": "vlogs"
       },
       "description": "ERROR/FATAL/PANIC in the last 5 minutes: detected_level=error + regex fallback for unknown.",
       "fieldConfig": {
@@ -209,7 +209,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\" | stats count() as errors",
@@ -223,7 +223,7 @@
     {
       "datasource": {
         "type": "victoriametrics-logs-datasource",
-        "uid": "loki"
+        "uid": "vlogs"
       },
       "description": "WARN/WARNING in the last 5 minutes: detected_level=warn + regex fallback for unknown.",
       "fieldConfig": {
@@ -275,7 +275,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(warn|warning)\" | stats count() as warnings",
@@ -289,7 +289,7 @@
     {
       "datasource": {
         "type": "victoriametrics-logs-datasource",
-        "uid": "loki"
+        "uid": "vlogs"
       },
       "description": "Combined graph: grey = all messages (total), green = normal messages (total - err - warn), red = err, yellow = warning. Errors/warnings are on the right Y axis so spikes remain visible next to the ~9k/5m total stream. Classification: Loki detected_level + regex fallback for detected_level=\"unknown\". loki-0 excluded. Filters: namespace / pod / node.",
       "fieldConfig": {
@@ -479,7 +479,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total",
@@ -491,7 +491,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total, count() if (_msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\") as errors, count() if (_msg:~\"(?i)(warn|warning)\") as warnings | math total - errors - warnings as normal | fields normal",
@@ -503,7 +503,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\" | stats count() as errors",
@@ -515,7 +515,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(warn|warning)\" | stats count() as warnings",
@@ -531,7 +531,7 @@
     {
       "datasource": {
         "type": "victoriametrics-logs-datasource",
-        "uid": "loki"
+        "uid": "vlogs"
       },
       "description": "Recent ERROR/WARN lines for the selected namespace/pod/node (up to 100 lines per query, loki-0 excluded): detected_level error/warn + regex fallback for unknown.",
       "fieldConfig": {
@@ -560,7 +560,7 @@
         {
           "datasource": {
             "type": "victoriametrics-logs-datasource",
-            "uid": "loki"
+            "uid": "vlogs"
           },
           "editorMode": "code",
           "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"((?i)(error|err|fatal|panic|critical|dpanic|emerg|alert))|((?i)(warn|warning))\"",
@@ -595,7 +595,7 @@
         },
         "datasource": {
           "type": "victoriametrics-logs-datasource",
-          "uid": "loki"
+          "uid": "vlogs"
         },
         "definition": "fieldValue namespace *",
         "description": "",
@@ -631,7 +631,7 @@
         },
         "datasource": {
           "type": "victoriametrics-logs-datasource",
-          "uid": "loki"
+          "uid": "vlogs"
         },
         "definition": "fieldValue pod namespace:~\"$namespace\"",
         "description": "",
@@ -667,7 +667,7 @@
         },
         "datasource": {
           "type": "victoriametrics-logs-datasource",
-          "uid": "loki"
+          "uid": "vlogs"
         },
         "definition": "fieldValue node namespace:~\"$namespace\" pod:~\"$pod\"",
         "description": "",
