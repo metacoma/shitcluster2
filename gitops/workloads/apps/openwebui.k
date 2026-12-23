@@ -293,6 +293,14 @@ _pi_mcp_json = json.encode({
             exposure = "direct"
             description = "MCPhub MCP gateway"
         }
+        "research-mcp" = {
+            url = ow.research_mcp_url
+            headers = {
+                Authorization = "Bearer \${RESEARCH_MCP_TOKEN}"
+            }
+            exposure = "direct"
+            description = "Research MCP: optimized web search, Markdown page reading, grep, links and browser_raw"
+        }
     }
 })
 
@@ -389,6 +397,14 @@ _open_terminal_deployment = {
                     }, {
                         name = "KCL_PKG_PATH"
                         value = "/home/user/.cache/kcl"
+                    }, {
+                        name = "RESEARCH_MCP_TOKEN"
+                        valueFrom = {
+                            secretKeyRef = {
+                                name = "openwebui-secrets"
+                                key = "RESEARCH_MCP_TOKEN"
+                            }
+                        }
                     }]
                     volumeMounts = [
                         {
