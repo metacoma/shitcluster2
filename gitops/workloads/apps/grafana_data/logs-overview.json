@@ -4,7 +4,7 @@
       {
         "builtIn": 1,
         "datasource": {
-          "type": "loki",
+          "type": "victoriametrics-logs-datasource",
           "uid": "loki"
         },
         "enable": true,
@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Logs overview from Loki: grey = all messages (total), green = normal messages (total - err - warning), red = err, yellow = warning. Filters namespace / pod / node (default All). Classification: Loki detected_level + regex fallback only for detected_level=\"unknown\". loki-0 excluded. Alerts: errors > 700/5m, warnings > 250/5m via Loki ruler -> Alertmanager.",
+  "description": "Logs overview from VictoriaLogs: grey = all messages (total), green = normal messages (total - err - warning), red = err, yellow = warning. Filters namespace / pod / node (default All). Classification is regex-based on message severity tokens at query time. loki-0 excluded. Alerts: errors > 700/5m, warnings > 250/5m via vmalert-vlogs -> Alertmanager.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -24,7 +24,7 @@
   "panels": [
     {
       "datasource": {
-        "type": "loki",
+        "type": "victoriametrics-logs-datasource",
         "uid": "loki"
       },
       "description": "All messages in the last 5 minutes (loki-0 excluded).",
@@ -76,14 +76,13 @@
       "targets": [
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))",
-          "legendFormat": "",
-          "queryType": "instant",
-          "refId": "A"
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total",
+          "refId": "A",
+          "queryType": "stats"
         }
       ],
       "title": "All messages (5m)",
@@ -91,7 +90,7 @@
     },
     {
       "datasource": {
-        "type": "loki",
+        "type": "victoriametrics-logs-datasource",
         "uid": "loki"
       },
       "description": "Normal messages (total - err - warning) in the last 5 minutes.",
@@ -143,14 +142,13 @@
       "targets": [
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0)))",
-          "legendFormat": "",
-          "queryType": "instant",
-          "refId": "A"
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total, count() if (_msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\") as errors, count() if (_msg:~\"(?i)(warn|warning)\") as warnings | math total - errors - warnings as normal | fields normal",
+          "refId": "A",
+          "queryType": "stats"
         }
       ],
       "title": "Normal messages (5m)",
@@ -158,7 +156,7 @@
     },
     {
       "datasource": {
-        "type": "loki",
+        "type": "victoriametrics-logs-datasource",
         "uid": "loki"
       },
       "description": "ERROR/FATAL/PANIC in the last 5 minutes: detected_level=error + regex fallback for unknown.",
@@ -210,14 +208,13 @@
       "targets": [
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))",
-          "legendFormat": "",
-          "queryType": "instant",
-          "refId": "A"
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\" | stats count() as errors",
+          "refId": "A",
+          "queryType": "stats"
         }
       ],
       "title": "Errors (5m)",
@@ -225,7 +222,7 @@
     },
     {
       "datasource": {
-        "type": "loki",
+        "type": "victoriametrics-logs-datasource",
         "uid": "loki"
       },
       "description": "WARN/WARNING in the last 5 minutes: detected_level=warn + regex fallback for unknown.",
@@ -277,14 +274,13 @@
       "targets": [
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0))",
-          "legendFormat": "",
-          "queryType": "instant",
-          "refId": "A"
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(warn|warning)\" | stats count() as warnings",
+          "refId": "A",
+          "queryType": "stats"
         }
       ],
       "title": "Warnings (5m)",
@@ -292,7 +288,7 @@
     },
     {
       "datasource": {
-        "type": "loki",
+        "type": "victoriametrics-logs-datasource",
         "uid": "loki"
       },
       "description": "Combined graph: grey = all messages (total), green = normal messages (total - err - warn), red = err, yellow = warning. Errors/warnings are on the right Y axis so spikes remain visible next to the ~9k/5m total stream. Classification: Loki detected_level + regex fallback for detected_level=\"unknown\". loki-0 excluded. Filters: namespace / pod / node.",
@@ -482,47 +478,51 @@
       "targets": [
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total",
+          "refId": "A",
+          "queryType": "statsRange",
           "legendFormat": "all messages",
-          "queryType": "range",
-          "refId": "A"
+          "step": "5m"
         },
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))) - ((sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0)))",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total, count() if (_msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\") as errors, count() if (_msg:~\"(?i)(warn|warning)\") as warnings | math total - errors - warnings as normal | fields normal",
+          "refId": "B",
+          "queryType": "statsRange",
           "legendFormat": "normal messages",
-          "queryType": "range",
-          "refId": "B"
+          "step": "5m"
         },
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"error\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s` [5m])) or vector(0))",
-          "legendFormat": "err",
-          "queryType": "range",
-          "refId": "C"
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)\" | stats count() as errors",
+          "refId": "C",
+          "queryType": "statsRange",
+          "legendFormat": "errors",
+          "step": "5m"
         },
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"warn\" [5m])) or vector(0)) + (sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `(?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s` [5m])) or vector(0))",
-          "legendFormat": "warning",
-          "queryType": "range",
-          "refId": "D"
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)(warn|warning)\" | stats count() as warnings",
+          "refId": "D",
+          "queryType": "statsRange",
+          "legendFormat": "warnings",
+          "step": "5m"
         }
       ],
       "title": "Logs — all / normal / err / warning (5m)",
@@ -530,7 +530,7 @@
     },
     {
       "datasource": {
-        "type": "loki",
+        "type": "victoriametrics-logs-datasource",
         "uid": "loki"
       },
       "description": "Recent ERROR/WARN lines for the selected namespace/pod/node (up to 100 lines per query, loki-0 excluded): detected_level error/warn + regex fallback for unknown.",
@@ -559,27 +559,15 @@
       "targets": [
         {
           "datasource": {
-            "type": "loki",
+            "type": "victoriametrics-logs-datasource",
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=~\"error|warn\"",
-          "legendFormat": "detected",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"((?i)(error|err|fatal|panic|critical|dpanic|emerg|alert))|((?i)(warn|warning))\"",
+          "refId": "A",
+          "queryType": "instant",
           "maxLines": 100,
-          "queryType": "range",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "{namespace=~\"$namespace\", pod=~\"$pod\", node=~\"$node\", pod!=\"loki-0\"} | detected_level=\"unknown\" |~ `((?i:level\\s*=\\s*\"?\\s*(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)\")|\\[(?i:error|err|fatal|panic|critical|crit)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(ERROR|ERR|FATAL|PANIC|CRITICAL|CRIT)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^[EF]\\d{4}\\s)|((?i:level\\s*=\\s*\"?\\s*(warn|warning)\\b)|(?i:\"(level|severity|lvl|log_level|log\\.level)\"\\s*:\\s*\"(warn|warning)\")|\\[(?i:warn|warning)\\]|(\\x1b\\[[0-9;]*m|^|[^A-Za-z])(WARN|WARNING)(\\x1b\\[[0-9;]*m|[^A-Za-z]|$)|^W\\d{4}\\s)`",
-          "legendFormat": "unknown-regex",
-          "maxLines": 100,
-          "queryType": "range",
-          "refId": "B"
+          "direction": "desc"
         }
       ],
       "title": "Recent ERROR/WARN",
@@ -606,10 +594,10 @@
           ]
         },
         "datasource": {
-          "type": "loki",
+          "type": "victoriametrics-logs-datasource",
           "uid": "loki"
         },
-        "definition": "label_values(namespace)",
+        "definition": "fieldValue namespace *",
         "description": "",
         "hide": 0,
         "includeAll": true,
@@ -617,8 +605,14 @@
         "multi": true,
         "name": "namespace",
         "options": [],
-        "query": "label_values(namespace)",
-        "refresh": 1,
+        "query": {
+          "refId": "VictoriaLogsVariableQueryEditor-VariableQuery",
+          "type": "fieldValue",
+          "field": "namespace",
+          "query": "*",
+          "limit": 500
+        },
+        "refresh": 2,
         "regex": "",
         "skipVariable": false,
         "sort": 1,
@@ -636,10 +630,10 @@
           ]
         },
         "datasource": {
-          "type": "loki",
+          "type": "victoriametrics-logs-datasource",
           "uid": "loki"
         },
-        "definition": "label_values({namespace=~\"$namespace\", pod!=\"loki-0\"}, pod)",
+        "definition": "fieldValue pod namespace:~\"$namespace\"",
         "description": "",
         "hide": 0,
         "includeAll": true,
@@ -647,8 +641,14 @@
         "multi": true,
         "name": "pod",
         "options": [],
-        "query": "label_values({namespace=~\"$namespace\", pod!=\"loki-0\"}, pod)",
-        "refresh": 1,
+        "query": {
+          "refId": "VictoriaLogsVariableQueryEditor-VariableQuery",
+          "type": "fieldValue",
+          "field": "pod",
+          "query": "namespace:~\"$namespace\"",
+          "limit": 500
+        },
+        "refresh": 2,
         "regex": "",
         "skipVariable": false,
         "sort": 1,
@@ -666,10 +666,10 @@
           ]
         },
         "datasource": {
-          "type": "loki",
+          "type": "victoriametrics-logs-datasource",
           "uid": "loki"
         },
-        "definition": "label_values({namespace=~\"$namespace\", pod=~\"$pod\", pod!=\"loki-0\"}, node)",
+        "definition": "fieldValue node namespace:~\"$namespace\" pod:~\"$pod\"",
         "description": "",
         "hide": 0,
         "includeAll": true,
@@ -677,8 +677,14 @@
         "multi": true,
         "name": "node",
         "options": [],
-        "query": "label_values({namespace=~\"$namespace\", pod=~\"$pod\", pod!=\"loki-0\"}, node)",
-        "refresh": 1,
+        "query": {
+          "refId": "VictoriaLogsVariableQueryEditor-VariableQuery",
+          "type": "fieldValue",
+          "field": "node",
+          "query": "namespace:~\"$namespace\" pod:~\"$pod\"",
+          "limit": 500
+        },
+        "refresh": 2,
         "regex": "",
         "skipVariable": false,
         "sort": 1,
@@ -692,7 +698,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Logs Overview (Loki)",
+  "title": "Logs Overview (VictoriaLogs)",
   "uid": "logs-overview",
   "version": 5
 }

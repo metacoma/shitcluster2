@@ -114,8 +114,10 @@ manifests = [
                 ]
                 source = r""".namespace = .kubernetes.pod_namespace
 .pod_name = .kubernetes.pod_name
+.pod = .kubernetes.pod_name
 .container_name = .kubernetes.container_name
 .hostname = .kubernetes.node_labels."kubernetes.io/hostname"
+.node = .kubernetes.node_labels."kubernetes.io/hostname"
 del(.file)
 del(.kubernetes)
 del(.source_type)
@@ -205,18 +207,14 @@ alert = {
 
         }
         sinks = {
-            to_loki = {
-              $type = "loki"
+            to_vlogs = {
+              $type = "http"
               inputs = [ "container_logs" ]
-              endpoint = "http://loki.observability:3100"
-              encoding.codec = "text"
-              labels = {
-                namespace = '{{ "{{" }} namespace {{ "}}" }}'
-                pod       = '{{ "{{" }} pod_name {{ "}}" }}'
-                container = '{{ "{{" }} container_name {{ "}}" }}'
-                node = '{{ "{{" }} hostname {{ "}}" }}'
-              }
-              remove_label_fields = True
+              uri = "http://vls-victoria-logs-single-server.observability.svc:9428/insert/jsonline?_stream_fields=namespace,container_name,node&_msg_field=message&_time_field=timestamp"
+              compression = "gzip"
+              encoding.codec = "json"
+              framing.method = "newline_delimited"
+              healthcheck.enabled = False
             }
             to_alertmanager = {
                 $type = "http"

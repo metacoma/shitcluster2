@@ -371,7 +371,7 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
 *Details*
 {{ (index .Alerts 0).Annotations.description }}
 
-Дашборд: Grafana → Logs Overview (Loki)
+Дашборд: Grafana → Logs Overview (VictoriaLogs)
 """
                             parse_mode = "Markdown"
                             send_resolved = False
@@ -676,9 +676,9 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
         adminUser = "ref+vault://kv/grafana#adminUser"
         adminPassword = "ref+vault://kv/grafana#adminPassword"
         image.tag = mon_cfg.grafana.helm.app_version
-        # Loki regex fallback queries over wide ranges can take >30s; the
-        # Grafana data proxy default timeout is 30s (dataproxy.timeout=30),
-        # which produced "timeout" for slow panels. Raise to 120s.
+        env.GF_INSTALL_PLUGINS = "victoriametrics-logs-datasource 0.36.1"
+        # Wide-range log queries can take >30s; raise the Grafana data proxy
+        # timeout from its 30s default.
         "grafana.ini" = {
             dataproxy = {
                 timeout = 120
@@ -867,14 +867,16 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
                     editable = True
                 }]
             }
-            "datasources-loki.yaml" = {
+            "datasources-victorialogs.yaml" = {
                 apiVersion = 1
                 datasources = [{
-                    name = "loki"
-                    type = "loki"
+                    name = "VictoriaLogs"
+                    type = "victoriametrics-logs-datasource"
+                    # Keep the old Loki UID so Tempo's tracesToLogsV2 reference
+                    # continues to resolve during the migration.
                     uid = "loki"
                     access = "proxy"
-                    url = "http://${_config.observability.loki.helm.release_name}.${_config.observability.namespace}:3100"
+                    url = "http://${_config.observability.vlogs.helm.release_name}-victoria-logs-single-server.${_config.observability.namespace}.svc:9428"
                     editable = False
                 }]
             }
@@ -1006,8 +1008,8 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
             "bird-bgp.json" = file.read("apps/grafana_data/bird-bgp.json")
             "lact-gpu-metrics.json" = file.read("apps/grafana_data/lact-gpu-metrics.json")
             "network-traffic.json" = file.read("apps/grafana_data/network-traffic.json")
-            # Loki logs dashboard: err/warn/normal counts per 5m + namespace
-            # breakdown + recent ERROR/WARN lines (datasource uid loki).
+            # VictoriaLogs logs dashboard: err/warn/normal counts per 5m +
+            # namespace breakdown + recent ERROR/WARN lines (datasource uid loki).
             "logs-overview.json" = file.read("apps/grafana_data/logs-overview.json")
         }
     }
@@ -1629,6 +1631,72 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
                     ]
                 }
             ]
+        }
+    }
+    # VictoriaLogs alert rules evaluated by a standalone vmalert instance
+    # configured with the LogsQL stats APIs (the Prometheus VMAlert CR below
+    # only evaluates MetricsQL rules from VMRule objects).
+    k8s.ConfigMap {
+        metadata = {
+            name = "vlogs-rules"
+            namespace = mon_cfg.namespace
+        }
+        data = {
+            "logs-alerts.yaml" = file.read("apps/vlogs_data/logs-alerts.yaml")
+        }
+    }
+    apps.Deployment {
+        metadata = {
+            name = "vmalert-vlogs"
+            namespace = mon_cfg.namespace
+            labels.app = "vmalert-vlogs"
+        }
+        spec = {
+            replicas = 1
+            selector.matchLabels.app = "vmalert-vlogs"
+            template = {
+                metadata.labels.app = "vmalert-vlogs"
+                spec = {
+                    nodeSelector = _config.nodeSelector.worker
+                    containers = [{
+                        name = "vmalert"
+                        image = "victoriametrics/vmalert:v1.148.0"
+                        args = [
+                            "-rule=/etc/vmalert/logs-alerts.yaml"
+                            "-datasource.url=http://${_config.observability.vlogs.helm.release_name}-victoria-logs-single-server.${_config.observability.namespace}.svc:9428"
+                            "-notifier.url=http://alertmanager.${mon_cfg.namespace}.svc:9093"
+                            "-remoteWrite.url=http://${mon_cfg.vm_single.helm.release_name}-victoria-metrics-single-server.${mon_cfg.namespace}.svc:8428"
+                            "-remoteRead.url=http://${mon_cfg.vm_single.helm.release_name}-victoria-metrics-single-server.${mon_cfg.namespace}.svc:8428"
+                            "-rule.defaultRuleType=vlogs"
+                            "-httpListenAddr=:8880"
+                        ]
+                        ports = [{
+                            name = "http"
+                            containerPort = 8880
+                            protocol = "TCP"
+                        }]
+                        volumeMounts = [{
+                            name = "rules"
+                            mountPath = "/etc/vmalert"
+                            readOnly = True
+                        }]
+                        resources = {
+                            requests = {
+                                cpu = "50m"
+                                memory = "128Mi"
+                            }
+                            limits = {
+                                cpu = "200m"
+                                memory = "256Mi"
+                            }
+                        }
+                    }]
+                    volumes = [{
+                        name = "rules"
+                        configMap.name = "vlogs-rules"
+                    }]
+                }
+            }
         }
     }
     # VMAlert turns VMRule objects into Alertmanager notifications. Without it

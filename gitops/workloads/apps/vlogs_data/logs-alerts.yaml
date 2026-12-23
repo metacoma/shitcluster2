@@ -1,0 +1,38 @@
+# VictoriaLogs vmalert alert rules for log severity spikes.
+#
+# Rules are evaluated by the standalone vmalert-vlogs deployment (LogsQL
+# stats_query API). Classification happens at query time with case-insensitive
+# severity-word regexes on the message. pod="loki-0" is excluded on purpose
+# (Loki logs its own query strings and backgroundCache warnings, which
+# otherwise fake an error/warn baseline).
+#
+# Thresholds were derived from a 24h baseline (5m buckets):
+#   errors: median 110, p99 462, max 500  -> N_err  = 700
+#   warns:  median 129, p99 143, max 166  -> N_warn = 250
+# Adjust the numbers below if the noise profile changes.
+
+groups:
+  - name: logs-level-alerts
+    type: vlogs
+    interval: 5m
+    rules:
+      - alert: LogErrorsHigh
+        expr: >-
+          namespace:~".+" pod:!="loki-0" _msg:~"(?i)(error|err|fatal|panic|critical|dpanic|emerg|alert)" | stats count() as errors | filter errors:>700
+        for: 0s
+        labels:
+          severity: critical
+          alert_group: logs
+        annotations:
+          summary: "Высокий поток ERROR-логов (>700 за 5 минут)"
+          description: "Количество ERROR/FATAL/PANIC логов превысило порог 700 за 5 минут. Откройте дашборд Grafana «Logs Overview (VictoriaLogs)»."
+      - alert: LogWarningsHigh
+        expr: >-
+          namespace:~".+" pod:!="loki-0" _msg:~"(?i)(warn|warning)" | stats count() as warns | filter warns:>250
+        for: 0s
+        labels:
+          severity: warning
+          alert_group: logs
+        annotations:
+          summary: "Высокий поток WARN-логов (>250 за 5 минут)"
+          description: "Количество WARN/WARNING логов превысило порог 250 за 5 минут. Откройте дашборд Grafana «Logs Overview (VictoriaLogs)»."
