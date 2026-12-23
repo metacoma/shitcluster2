@@ -11,9 +11,11 @@ term = ow.terminal
 pi = ow.pi
 _ns = ow.namespace
 
-_pi_config_name = term.name + "-pi-config"
-
 _default_model = "openai/deepseek-v4.1-flash"
+
+_terminal_resource_name = lambda profile : any -> str {
+    term.name + "-" + profile.name
+}
 
 # --- Connection JSON values (refs are resolved by vals at render time) ---
 # `+` terminates a vals expression embedded inside a larger string / JSON value.
@@ -39,16 +41,17 @@ _tool_server_connections = json.encode([
 
 _machine_connections = json.encode([
     {
-        id = "open-terminal"
-        name = "Kubernetes (local)"
+        id = profile.name
+        name = profile.name
         enabled = True
-        url = "http://" + term.name + ":" + str(term.port)
+        url = "http://" + _terminal_resource_name(profile) + ":" + str(term.port)
         key = ow.open_terminal_api_key + "+"
         auth_type = "bearer"
         config = {
             access_grants = []
         }
     }
+    for profile in term.profiles
 ])
 
 _database_url = "postgresql://${pg.user}:${ow.db_password}+@${pg.name}:5432/${pg.database}"
@@ -259,37 +262,39 @@ _postgres_service = {
 # --- Pi coding agent config for Open Terminal ---
 # models.json keeps the LiteLLM key out of Git: Pi expands $LITELLM_API_KEY from
 # the container env, which is sourced from openwebui-secrets (OPENAI_API_KEY).
-_pi_models_json = json.encode({
-    providers = {
-        litellm = {
-            name = "LiteLLM (ai.mansion.metacoma.org)"
-            baseUrl = pi.litellm_base_url
-            api = "openai-completions"
-            apiKey = "$LITELLM_API_KEY"
-            models = [{
-                id = pi.model
-                name = "DeepSeek V4.1 Flash"
-                reasoning = True
-                # Project Maya's current deepseek-v4.1-flash run has context 524288
-                # and vision enabled (images: true, input modalities text+image).
-                input = ["text", "image"]
-                contextWindow = 524288
-                # Restored previous output cap; Maya enforces prompt + max_tokens
-                # against the 524288 context and has no separate output limit.
-                maxTokens = 32768
-            }]
+_pi_models_json_for = lambda profile : any -> str {
+    json.encode({
+        providers = {
+            litellm = {
+                name = "LiteLLM (ai.mansion.metacoma.org)"
+                baseUrl = pi.litellm_base_url
+                api = "openai-completions"
+                apiKey = "$LITELLM_API_KEY"
+                models = [{
+                    id = pi.model
+                    name = "DeepSeek V4.1 Flash"
+                    reasoning = True
+                    # Project Maya's current deepseek-v4.1-flash run has context 524288
+                    # and vision enabled (images: true, input modalities text+image).
+                    input = ["text", "image"]
+                    contextWindow = 524288
+                    maxTokens = profile.maxTokens
+                }]
+            }
         }
-    }
-})
+    })
+}
 
-_pi_settings_json = json.encode({
-    defaultProvider = pi.provider
-    defaultModel = pi.model
-    defaultProjectTrust = "always"
-    defaultThinkingLevel = "high"
-    compaction = {enabled = False}
-    theme = "dark"
-})
+_pi_settings_json_for = lambda profile : any -> str {
+    json.encode({
+        defaultProvider = pi.provider
+        defaultModel = pi.model
+        defaultProjectTrust = "always"
+        defaultThinkingLevel = profile.thinkingLevel
+        compaction = {enabled = False}
+        theme = "dark"
+    })
+}
 
 _pi_mcp_json = json.encode({
     mcpServers = {
@@ -320,203 +325,215 @@ _pi_append_system_md = """When the user references a skill using $<skill-name>:
 5. Use its supporting files when necessary.
 """
 
-_open_terminal_pi_config = k8s.ConfigMap {
-    metadata = {
-        name = _pi_config_name
-        namespace = _ns
+_open_terminal_pi_configs = [
+    k8s.ConfigMap {
+        metadata = {
+            name = _terminal_resource_name(profile) + "-pi-config"
+            namespace = _ns
+        }
+        data = {
+            "models.json" = _pi_models_json_for(profile)
+            "settings.json" = _pi_settings_json_for(profile)
+            "mcp.json" = _pi_mcp_json
+            "APPEND_SYSTEM.md" = _pi_append_system_md
+        }
     }
-    data = {
-        "models.json" = _pi_models_json
-        "settings.json" = _pi_settings_json
-        "mcp.json" = _pi_mcp_json
-        "APPEND_SYSTEM.md" = _pi_append_system_md
-    }
-}
+    for profile in term.profiles
+]
 
-# --- Open Terminal (code execution "machine") ---
-_open_terminal_pvc = k8s.PersistentVolumeClaim {
-    metadata = {
-        name = "open-terminal-data"
-        namespace = _ns
-    }
-    spec = {
-        accessModes = ["ReadWriteOnce"]
-        storageClassName = _config.storageClass
-        resources = {
-            requests = {
-                storage = ow.storage.terminal
+# --- Open Terminal (code execution "machines") ---
+_open_terminal_pvcs = [
+    k8s.PersistentVolumeClaim {
+        metadata = {
+            name = _terminal_resource_name(profile) + "-data"
+            namespace = _ns
+        }
+        spec = {
+            accessModes = ["ReadWriteOnce"]
+            storageClassName = _config.storageClass
+            resources = {
+                requests = {
+                    storage = ow.storage.terminal
+                }
             }
         }
     }
-}
+    for profile in term.profiles
+]
 
-_open_terminal_deployment = {
-    apiVersion = "apps/v1"
-    kind = "Deployment"
-    metadata = {
-        name = term.name
-        namespace = _ns
-        labels = {app = term.name}
-    }
-    spec = {
-        replicas = 1
-        strategy = {type = "Recreate"}
-        selector = {
-            matchLabels = {app = term.name}
+_open_terminal_deployments = [
+    {
+        apiVersion = "apps/v1"
+        kind = "Deployment"
+        metadata = {
+            name = _terminal_resource_name(profile)
+            namespace = _ns
+            labels = {app = _terminal_resource_name(profile)}
         }
-        template = {
-            metadata = {
-                labels = {app = term.name}
+        spec = {
+            replicas = 1
+            strategy = {type = "Recreate"}
+            selector = {
+                matchLabels = {app = _terminal_resource_name(profile)}
             }
-            spec = {
-                nodeSelector = _config.nodeSelector.worker
-                # Open Terminal image runs as uid 1000 ("user"); make the fresh Longhorn
-                # volume writable for the container's non-root user.
-                securityContext = {fsGroup = 1000}
-                initContainers = [{
-                    # Pi and KCL are baked into term.image; prepare writable PVC
-                    # directories and drop the old Pi symlink installed by earlier
-                    # revisions so /usr/local/bin/pi from the image is used.
-                    name = "prepare"
-                    image = term.image
-                    imagePullPolicy = "IfNotPresent"
-                    securityContext = {runAsUser = 0, runAsGroup = 0}
-                    command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl; chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl"]
-                    volumeMounts = [{name = "data", mountPath = "/home/user"}]
-                }]
-                containers = [{
-                    name = term.name
-                    image = term.image
-                    imagePullPolicy = "IfNotPresent"
-                    ports = [{
-                        name = "http"
-                        containerPort = term.port
+            template = {
+                metadata = {
+                    labels = {app = _terminal_resource_name(profile)}
+                }
+                spec = {
+                    nodeSelector = _config.nodeSelector.worker
+                    # Open Terminal image runs as uid 1000 ("user"); make the fresh Longhorn
+                    # volume writable for the container's non-root user.
+                    securityContext = {fsGroup = 1000}
+                    initContainers = [{
+                        # Pi and KCL are baked into term.image; prepare writable PVC
+                        # directories and drop the old Pi symlink installed by earlier
+                        # revisions so /usr/local/bin/pi from the image is used.
+                        name = "prepare"
+                        image = term.image
+                        imagePullPolicy = "IfNotPresent"
+                        securityContext = {runAsUser = 0, runAsGroup = 0}
+                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl; chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl"]
+                        volumeMounts = [{name = "data", mountPath = "/home/user"}]
                     }]
-                    env = [{
-                        name = "OPEN_TERMINAL_API_KEY"
-                        valueFrom = {
-                            secretKeyRef = {
-                                name = "openwebui-secrets"
-                                key = "OPEN_TERMINAL_API_KEY"
+                    containers = [{
+                        name = "open-terminal"
+                        image = term.image
+                        imagePullPolicy = "IfNotPresent"
+                        ports = [{
+                            name = "http"
+                            containerPort = term.port
+                        }]
+                        env = [{
+                            name = "OPEN_TERMINAL_API_KEY"
+                            valueFrom = {
+                                secretKeyRef = {
+                                    name = "openwebui-secrets"
+                                    key = "OPEN_TERMINAL_API_KEY"
+                                }
                             }
-                        }
-                    }, {
-                        name = "LITELLM_API_KEY"
-                        valueFrom = {
-                            secretKeyRef = {
-                                name = "openwebui-secrets"
-                                key = "OPENAI_API_KEY"
+                        }, {
+                            name = "LITELLM_API_KEY"
+                            valueFrom = {
+                                secretKeyRef = {
+                                    name = "openwebui-secrets"
+                                    key = "OPENAI_API_KEY"
+                                }
                             }
-                        }
-                    }, {
-                        name = "KCL_CACHE_PATH"
-                        value = "/home/user/.cache/kcl"
-                    }, {
-                        name = "KCL_PKG_PATH"
-                        value = "/home/user/.cache/kcl"
-                    }, {
-                        name = "RESEARCH_MCP_TOKEN"
-                        valueFrom = {
-                            secretKeyRef = {
-                                name = "openwebui-secrets"
-                                key = "RESEARCH_MCP_TOKEN"
+                        }, {
+                            name = "KCL_CACHE_PATH"
+                            value = "/home/user/.cache/kcl"
+                        }, {
+                            name = "KCL_PKG_PATH"
+                            value = "/home/user/.cache/kcl"
+                        }, {
+                            name = "RESEARCH_MCP_TOKEN"
+                            valueFrom = {
+                                secretKeyRef = {
+                                    name = "openwebui-secrets"
+                                    key = "RESEARCH_MCP_TOKEN"
+                                }
                             }
+                        }, {
+                            name = "GH_TOKEN"
+                            valueFrom = {
+                                secretKeyRef = {
+                                    name = "openwebui-secrets"
+                                    key = "GH_TOKEN"
+                                }
+                            }
+                        }]
+                        volumeMounts = [
+                            {
+                                name = "data"
+                                mountPath = "/home/user"
+                            }
+                            {
+                                name = "pi-config"
+                                mountPath = "/home/user/.pi/agent/models.json"
+                                subPath = "models.json"
+                                readOnly = True
+                            }
+                            {
+                                name = "pi-config"
+                                mountPath = "/home/user/.pi/agent/settings.json"
+                                subPath = "settings.json"
+                                readOnly = True
+                            }
+                            {
+                                name = "pi-config"
+                                mountPath = "/home/user/.pi/agent/mcp.json"
+                                subPath = "mcp.json"
+                                readOnly = True
+                            }
+                            {
+                                name = "pi-config"
+                                mountPath = "/home/user/.pi/agent/APPEND_SYSTEM.md"
+                                subPath = "APPEND_SYSTEM.md"
+                                readOnly = True
+                            }
+                        ]
+                        livenessProbe = {
+                            httpGet = {path = "/health", port = "http"}
+                            periodSeconds = 30
+                            timeoutSeconds = 5
+                            failureThreshold = 3
                         }
-                    }, {
-                        name = "GH_TOKEN"
-                        valueFrom = {
-                            secretKeyRef = {
-                                name = "openwebui-secrets"
-                                key = "GH_TOKEN"
+                        readinessProbe = {
+                            httpGet = {path = "/health", port = "http"}
+                            periodSeconds = 10
+                            timeoutSeconds = 5
+                        }
+                        resources = {
+                            requests = {
+                                cpu = "200m"
+                                memory = "512Mi"
+                            }
+                            limits = {
+                                cpu = "1"
+                                memory = "2Gi"
                             }
                         }
                     }]
-                    volumeMounts = [
-                        {
-                            name = "data"
-                            mountPath = "/home/user"
+                    volumes = [{
+                        name = "data"
+                        persistentVolumeClaim = {
+                            claimName = _terminal_resource_name(profile) + "-data"
                         }
-                        {
-                            name = "pi-config"
-                            mountPath = "/home/user/.pi/agent/models.json"
-                            subPath = "models.json"
-                            readOnly = True
+                    }, {
+                        name = "pi-config"
+                        configMap = {
+                            name = _terminal_resource_name(profile) + "-pi-config"
                         }
-                        {
-                            name = "pi-config"
-                            mountPath = "/home/user/.pi/agent/settings.json"
-                            subPath = "settings.json"
-                            readOnly = True
-                        }
-                        {
-                            name = "pi-config"
-                            mountPath = "/home/user/.pi/agent/mcp.json"
-                            subPath = "mcp.json"
-                            readOnly = True
-                        }
-                        {
-                            name = "pi-config"
-                            mountPath = "/home/user/.pi/agent/APPEND_SYSTEM.md"
-                            subPath = "APPEND_SYSTEM.md"
-                            readOnly = True
-                        }
-                    ]
-                    livenessProbe = {
-                        httpGet = {path = "/health", port = "http"}
-                        periodSeconds = 30
-                        timeoutSeconds = 5
-                        failureThreshold = 3
-                    }
-                    readinessProbe = {
-                        httpGet = {path = "/health", port = "http"}
-                        periodSeconds = 10
-                        timeoutSeconds = 5
-                    }
-                    resources = {
-                        requests = {
-                            cpu = "200m"
-                            memory = "512Mi"
-                        }
-                        limits = {
-                            cpu = "1"
-                            memory = "2Gi"
-                        }
-                    }
-                }]
-                volumes = [{
-                    name = "data"
-                    persistentVolumeClaim = {
-                        claimName = "open-terminal-data"
-                    }
-                }, {
-                    name = "pi-config"
-                    configMap = {
-                        name = _pi_config_name
-                    }
-                }]
+                    }]
+                }
             }
         }
     }
-}
+    for profile in term.profiles
+]
 
-_open_terminal_service = {
-    apiVersion = "v1"
-    kind = "Service"
-    metadata = {
-        name = term.name
-        namespace = _ns
-        labels = {app = term.name}
+_open_terminal_services = [
+    {
+        apiVersion = "v1"
+        kind = "Service"
+        metadata = {
+            name = _terminal_resource_name(profile)
+            namespace = _ns
+            labels = {app = _terminal_resource_name(profile)}
+        }
+        spec = {
+            type = "ClusterIP"
+            selector = {app = _terminal_resource_name(profile)}
+            ports = [{
+                name = "http"
+                port = term.port
+                targetPort = "http"
+            }]
+        }
     }
-    spec = {
-        type = "ClusterIP"
-        selector = {app = term.name}
-        ports = [{
-            name = "http"
-            port = term.port
-            targetPort = "http"
-        }]
-    }
-}
+    for profile in term.profiles
+]
 
 # --- Open WebUI Helm chart values ---
 _openwebui_values = {
@@ -700,9 +717,9 @@ manifests = [
     _openwebui_db_secret
     _postgres_statefulset
     _postgres_service
-    _open_terminal_pvc
-    _open_terminal_pi_config
-    _open_terminal_deployment
-    _open_terminal_service
+    _open_terminal_pvcs
+    _open_terminal_pi_configs
+    _open_terminal_deployments
+    _open_terminal_services
     _openwebui_app
 ]
