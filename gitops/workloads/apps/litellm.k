@@ -333,7 +333,7 @@ manifests = [
                         logLevel = "INFO"
                         # OTel-экспортер в кластерный OTLP-коллектор (ns observability):
                         # трейсы -> Tempo, метрики -> VictoriaMetrics
-                        # События (gen_ai.content.* -> Loki) ВЫКЛ: баг litellm #32996
+                        # События (gen_ai.content.*) ВЫКЛ: баг litellm #32996
                         # (None в log-рекордах дропает батч + трейсбеки); вернуть после апгрейда
                         envVars = {
                             OTEL_EXPORTER_OTLP_ENDPOINT = "http://otlp-opentelemetry-collector.observability.svc:4317"

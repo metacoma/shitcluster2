@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Logs overview from VictoriaLogs: grey = all messages (total), green = normal messages (total - err - warning), red = err, yellow = warning. Filters namespace / pod / node (default All). Classification is regex-based on message severity tokens at query time. loki-0 excluded. Alerts: errors > 700/5m, warnings > 250/5m via vmalert-vlogs -> Alertmanager.",
+  "description": "Logs overview from VictoriaLogs: grey = all messages (total), green = normal messages (total - err - warning), red = err, yellow = warning. Filters namespace / pod / node (default All). Classification is regex-based on message severity tokens at query time. Alerts: errors > 700/5m, warnings > 250/5m via vmalert-vlogs -> Alertmanager.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -27,7 +27,7 @@
         "type": "victoriametrics-logs-datasource",
         "uid": "vlogs"
       },
-      "description": "All messages in the last 5 minutes (loki-0 excluded).",
+      "description": "All messages in the last 5 minutes.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -80,7 +80,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" | stats count() as total",
           "refId": "A",
           "queryType": "stats"
         }
@@ -146,7 +146,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\") as errors, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\") as warnings | math total - errors - warnings as normal | fields normal",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" | stats count() as total, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\") as errors, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\") as warnings | math total - errors - warnings as normal | fields normal",
           "refId": "A",
           "queryType": "stats"
         }
@@ -212,7 +212,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\" | stats count() as errors",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\" | stats count() as errors",
           "refId": "A",
           "queryType": "stats"
         }
@@ -278,7 +278,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\" | stats count() as warnings",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\" | stats count() as warnings",
           "refId": "A",
           "queryType": "stats"
         }
@@ -291,7 +291,7 @@
         "type": "victoriametrics-logs-datasource",
         "uid": "vlogs"
       },
-      "description": "Combined graph: grey = all messages (total), green = normal messages (total - err - warn), red = err, yellow = warning. Errors/warnings are on the right Y axis so spikes remain visible next to the ~9k/5m total stream. Classification: Loki detected_level + regex fallback for detected_level=\"unknown\". loki-0 excluded. Filters: namespace / pod / node.",
+      "description": "Combined graph: grey = all messages (total), green = normal messages (total - err - warn), red = err, yellow = warning. Errors/warnings are on the right Y axis so spikes remain visible next to the ~9k/5m total stream. Classification: regex-based on message severity tokens at query time. Filters: namespace / pod / node.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -482,7 +482,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" | stats count() as total",
           "refId": "A",
           "queryType": "statsRange",
           "legendFormat": "all messages",
@@ -494,7 +494,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" | stats count() as total, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\") as errors, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\") as warnings | math total - errors - warnings as normal | fields normal",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" | stats count() as total, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\") as errors, count() if (_msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\") as warnings | math total - errors - warnings as normal | fields normal",
           "refId": "B",
           "queryType": "statsRange",
           "legendFormat": "normal messages",
@@ -506,7 +506,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\" | stats count() as errors",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} )\" | stats count() as errors",
           "refId": "C",
           "queryType": "statsRange",
           "legendFormat": "errors",
@@ -518,7 +518,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\" | stats count() as warnings",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" _msg:~\"(?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} )\" | stats count() as warnings",
           "refId": "D",
           "queryType": "statsRange",
           "legendFormat": "warnings",
@@ -533,7 +533,7 @@
         "type": "victoriametrics-logs-datasource",
         "uid": "vlogs"
       },
-      "description": "Recent ERROR/WARN lines for the selected namespace/pod/node (up to 100 lines per query, loki-0 excluded): detected_level error/warn + regex fallback for unknown.",
+      "description": "Recent ERROR/WARN lines for the selected namespace/pod/node (up to 100 lines per query, ): severity regex-based classification.",
       "fieldConfig": {
         "defaults": {},
         "overrides": []
@@ -563,7 +563,7 @@
             "uid": "vlogs"
           },
           "editorMode": "code",
-          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" pod:!=\"loki-0\" _msg:~\"((?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} ))|((?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} ))\"",
+          "expr": "namespace:~\"$namespace\" pod:~\"$pod\" node:~\"$node\" _msg:~\"((?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(error|err|fatal|panic|critical|crit|dpanic|emerg|alert)|[(](error|err|fatal|panic|critical|crit)[)]|(^|[^A-Za-z0-9])e[0-9]{4} ))|((?i)((level|severity|lvl|log_level|log.level)[^A-Za-z0-9]{0,4}(warn|warning)|[(](warn|warning)[)]|(^|[^A-Za-z0-9])w[0-9]{4} ))\"",
           "refId": "A",
           "queryType": "instant",
           "maxLines": 100,
@@ -576,7 +576,6 @@
   ],
   "schemaVersion": 41,
   "tags": [
-    "loki",
     "logs",
     "alerting"
   ],

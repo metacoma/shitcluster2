@@ -869,11 +869,6 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
             }
             "datasources-victorialogs.yaml" = {
                 apiVersion = 1
-                # Remove the old provisioned Loki datasource left in Grafana's DB.
-                deleteDatasources = [{
-                    name = "loki"
-                    orgId = 1
-                }]
                 datasources = [{
                     name = "VictoriaLogs"
                     type = "victoriametrics-logs-datasource"
