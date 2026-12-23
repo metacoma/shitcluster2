@@ -305,6 +305,17 @@ _pi_mcp_json = json.encode({
     }
 })
 
+# Appended to Pi's system prompt via ~/.pi/agent/APPEND_SYSTEM.md.
+# Pi loads Open WebUI skills through the Open Terminal tunnel's owui CLI.
+_pi_append_system_md = """When the user references a skill using $<skill-name>:
+
+1. Run `owui skills list` to resolve its ID.
+2. Run `owui skills get <skill-id>` to download it.
+3. Read `skills/<skill-id>/SKILL.md`.
+4. Follow the skill instructions.
+5. Use its supporting files when necessary.
+"""
+
 _open_terminal_pi_config = k8s.ConfigMap {
     metadata = {
         name = _pi_config_name
@@ -314,6 +325,7 @@ _open_terminal_pi_config = k8s.ConfigMap {
         "models.json" = _pi_models_json
         "settings.json" = _pi_settings_json
         "mcp.json" = _pi_mcp_json
+        "APPEND_SYSTEM.md" = _pi_append_system_md
     }
 }
 
@@ -436,6 +448,12 @@ _open_terminal_deployment = {
                             name = "pi-config"
                             mountPath = "/home/user/.pi/agent/mcp.json"
                             subPath = "mcp.json"
+                            readOnly = True
+                        }
+                        {
+                            name = "pi-config"
+                            mountPath = "/home/user/.pi/agent/APPEND_SYSTEM.md"
+                            subPath = "APPEND_SYSTEM.md"
                             readOnly = True
                         }
                     ]
