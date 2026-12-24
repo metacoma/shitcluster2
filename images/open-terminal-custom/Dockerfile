@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Custom Open Terminal image with Pi, KCL, ripgrep, kubectl, jq, yq, gh and Mermaid CLI.
+# Custom Open Terminal image with Pi, KCL, ripgrep, kubectl, jq, yq, gh, sshpass and Mermaid CLI.
 #
 # Base image is pinned to the upstream Open Terminal release used by the cluster.
 # KCL is copied from the same image the ArgoCD KCL plugin/CI uses
@@ -16,11 +16,12 @@ ARG YQ_SHA256=6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9
 
 USER root
 
-# ripgrep for Pi's grep/search workflows; jq/gh/chromium are already in the
-# base image (Open Terminal 0.19.4 ships Debian 13 with gh and Chromium), but
-# list them explicitly so the image requirements stay self-documenting.
+# ripgrep for Pi's grep/search workflows; sshpass for non-interactive SSH auth;
+# jq/gh/chromium are already in the base image (Open Terminal 0.19.4 ships
+# Debian 13 with gh and Chromium), but list them explicitly so the image
+# requirements stay self-documenting.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ripgrep jq gh chromium \
+    && apt-get install -y --no-install-recommends ripgrep jq gh chromium sshpass \
     && rm -rf /var/lib/apt/lists/*
 
 # KCL 0.11.2 in the kcl-vals image; /usr/local/bin is already on PATH.
@@ -57,6 +58,7 @@ RUN pi --version \
     && jq --version \
     && yq --version \
     && gh --version \
+    && sshpass -V \
     && mmdc --version \
     && command -v pi \
     && command -v kcl \
@@ -65,4 +67,5 @@ RUN pi --version \
     && command -v jq \
     && command -v yq \
     && command -v gh \
+    && command -v sshpass \
     && command -v mmdc
