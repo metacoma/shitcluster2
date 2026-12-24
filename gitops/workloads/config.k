@@ -658,9 +658,9 @@ config = {
         terminal = {
             name = "open-terminal"
             # Custom image: open-terminal:0.19.4 + Pi 1.10.0 + KCL 0.11.2 + ripgrep + kubectl 1.35.4
-            # + jq + yq 4.55.1 + gh 2.108.0 + mermaid-cli 12.2.0.
+            # + jq + yq 4.55.1 + gh 2.108.0 + sshpass + mermaid-cli 12.2.0.
             # Tag 0.19.4-pi1.10.0-kcl0.11.2; pinned by digest for immutable pulls.
-            image = "ghcr.io/metacoma/open-terminal-custom@sha256:60b280132c09ec127ef5c30356947568d70fcb2ea9c5a722041136feabe3f8c3"
+            image = "ghcr.io/metacoma/open-terminal-custom@sha256:f64f21e240e5a5eaafb4d03995aaa11a70d763b2b6549e0e7e0e817519a4e25d"
             port = 8000
             # One separate Open Terminal instance + Pi profile per entry.
             # Each has its own PVC, ConfigMap, Deployment, Service and Open WebUI

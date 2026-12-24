@@ -58,6 +58,7 @@ jobs:
             jq --version
             yq --version
             gh --version
+            sshpass -V
             mmdc --version
             command -v pi
             command -v kcl
@@ -66,6 +67,7 @@ jobs:
             command -v jq
             command -v yq
             command -v gh
+            command -v sshpass
             command -v mmdc
             printf "flowchart LR\n  A --> B\n" > /tmp/mermaid-smoke.mmd
             mmdc -i /tmp/mermaid-smoke.mmd -o /tmp/mermaid-smoke.svg
