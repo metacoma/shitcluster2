@@ -71,6 +71,10 @@ RUN python3 -m venv /opt/sops-to-vault/venv \
          -p /opt/ansible-collections -r /tmp/ansible-requirements.yml \
     && rm -f /tmp/ansible-requirements.yml
 
+# Ensure the LLDP client binaries are available on the runtime PATH too.
+RUN ln -s /usr/sbin/lldpcli /usr/local/bin/lldpcli \
+    && ln -s /usr/sbin/lldpctl /usr/local/bin/lldpctl
+
 # Static in-cluster kubeconfig. The mounted ServiceAccount token is referenced
 # via tokenFile, which client-go/kubectl reloads as kubelet rotates the token.
 # No initContainer or generated helper script is required.
