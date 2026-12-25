@@ -32,8 +32,7 @@ _openviking_secret = k8s.Secret {
 
 # --- Bootstrap empty database: create account/admin and the shared user key ---
 # Seeds are stored in Vault so the created user key matches ov.user_api_key.
-_bootstrap_script = """
-set -eu
+_bootstrap_script = """set -eu
 BASE="$OPENVIKING_URL"
 i=0
 while ! curl -fsS "$BASE/health" >/dev/null 2>&1; do
