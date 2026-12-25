@@ -1,0 +1,162 @@
+pageInfo:
+  title: Shitcluster
+  description: Homelab dashboard
+  navLinks:
+    - title: GitOps repo
+      path: https://github.com/metacoma/shitcluster2
+    - title: Dashy docs
+      path: https://dashy.to/docs
+  footer: "mansion.metacoma.org"
+  color: "#7aa2f7"
+
+appConfig:
+  theme: tokyo-night
+  startingView: home
+  statusCheck: true
+  statusCheckInterval: 0
+  statusCheckAccessibility: true
+  disableConfiguration: true
+  preventWriteToDisk: true
+  preventLocalSave: false
+  enableServiceWorker: false
+  hideComponents:
+    hideFooter: false
+
+sections:
+  - name: AI & Chat
+    icon: fas fa-robot
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: large
+    items:
+      - title: LiteLLM
+        description: LiteLLM proxy / API gateway
+        url: https://litellm.mansion.metacoma.org
+        icon: fas fa-bolt
+        target: newtab
+      - title: AI API
+        description: OpenAI-compatible LiteLLM endpoint
+        url: https://ai.mansion.metacoma.org
+        icon: fas fa-code
+        target: newtab
+        statusCheck: false
+      - title: Open WebUI
+        description: Chat UI
+        url: https://openwebui.mansion.metacoma.org
+        icon: fas fa-comments
+        target: newtab
+      - title: Chat
+        description: Open WebUI alias
+        url: https://chat.mansion.metacoma.org
+        icon: fas fa-comment-dots
+        target: newtab
+      - title: Project Maya
+        description: Project Maya server on mcmp10
+        url: http://mcmp10.public.mansion.shitcluster.io:8081
+        icon: fas fa-flask
+        target: newtab
+        statusCheck: false
+
+  - name: Monitoring & Observability
+    icon: fas fa-chart-line
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: large
+    items:
+      - title: Grafana
+        description: Metrics, logs and dashboards
+        url: https://grafana.mansion.metacoma.org
+        icon: fas fa-chart-pie
+        target: newtab
+      - title: VictoriaMetrics
+        description: Metrics UI / Prometheus-compatible TSDB
+        url: https://victoria.mansion.metacoma.org/vmui/
+        icon: fas fa-chart-bar
+        target: newtab
+      - title: OTLP Collector
+        description: OpenTelemetry collector endpoint
+        url: https://otlp.mansion.metacoma.org
+        icon: fas fa-signal
+        target: newtab
+        statusCheck: false
+
+  - name: Dev & Infrastructure
+    icon: fas fa-server
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: large
+    items:
+      - title: Forgejo
+        description: Git repository hosting
+        url: https://forgejo.mansion.metacoma.org
+        icon: fas fa-code-branch
+        target: newtab
+      - title: ArgoCD
+        description: GitOps CD UI
+        url: http://172.25.1.2
+        icon: fas fa-rocket
+        target: newtab
+        statusCheck: false
+      - title: Shumoku
+        description: Network topology / monitoring
+        url: https://shumoku.mansion.metacoma.org
+        icon: fas fa-network-wired
+        target: newtab
+      - title: Pi-hole
+        description: DNS and ad blocking
+        url: https://pihole.mansion.metacoma.org/admin/
+        icon: fas fa-shield-alt
+        target: newtab
+      - title: Vault
+        description: Secrets management UI
+        url: http://172.25.1.4:8200/ui
+        icon: fas fa-lock
+        target: newtab
+        statusCheck: false
+
+  - name: Network
+    icon: fas fa-network-wired
+    displayData:
+      sortBy: alphabetical
+      rows: 3
+      cols: 2
+      itemSize: medium
+    items:
+      - title: OpenWrt (public)
+        description: OpenWrt router/switch on public network, LuCI
+        url: http://172.25.0.1
+        icon: fas fa-globe
+        target: newtab
+        statusCheck: false
+      - title: MikroTik switch2
+        description: MikroTik RouterOS switch
+        url: http://172.24.0.5
+        icon: fas fa-network-wired
+        target: newtab
+        statusCheck: false
+      - title: D-Link sw0
+        description: D-Link DGS-1100-10/ME switch
+        url: http://172.24.0.6
+        icon: fas fa-network-wired
+        target: newtab
+        statusCheck: false
+
+  - name: MCP Services
+    icon: fas fa-plug
+    displayData:
+      sortBy: alphabetical
+      rows: 1
+      cols: 1
+      itemSize: medium
+    items:
+      - title: MCP Hub
+        description: MCP aggregation / management
+        url: https://mcphub.mansion.metacoma.org
+        icon: fas fa-layer-group
+        target: newtab
