@@ -535,6 +535,30 @@ config = {
             }
         }
     }
+    startpage = {
+        namespace = "infra"
+        ingress_host = "start.mansion.metacoma.org"
+        image = {
+            repository = "docker.io/lissy93/dashy"
+            tag = "4.10.10"
+        }
+        helm = {
+            repo = "https://vyrtualsynthese.github.io/selfhosted-helmcharts/"
+            chart_name = "dashy"
+            release_name = "startpage"
+            chart_version = "1.0.0"
+        }
+        resources = {
+            requests = {
+                cpu = "100m"
+                memory = "128Mi"
+            }
+            limits = {
+                cpu = "500m"
+                memory = "512Mi"
+            }
+        }
+    }
     longhorn = {
         namespace = "longhorn-system"
         metrics_service = "longhorn-backend"

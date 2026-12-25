@@ -1,0 +1,180 @@
+pageInfo:
+  title: Shitcluster
+  description: Homelab dashboard
+  navLinks:
+    - title: GitOps repo
+      path: https://github.com/metacoma/shitcluster2
+    - title: Dashy docs
+      path: https://dashy.to/docs
+  footer: "mansion.metacoma.org"
+
+appConfig:
+  theme: colorful
+  startingView: home
+  statusCheck: true
+  statusCheckInterval: 0
+  statusCheckAccessibility: true
+  disableConfiguration: true
+  preventWriteToDisk: true
+  preventLocalSave: false
+  enableServiceWorker: false
+  hideComponents:
+    hideFooter: false
+
+sections:
+  - name: AI & Chat
+    icon: fas fa-robot
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: large
+    items:
+      - title: LiteLLM
+        description: LiteLLM proxy / API gateway
+        url: https://litellm.mansion.metacoma.org
+        icon: fas fa-bolt
+        target: newtab
+      - title: AI API
+        description: OpenAI-compatible LiteLLM endpoint
+        url: https://ai.mansion.metacoma.org
+        icon: fas fa-code
+        target: newtab
+        statusCheck: false
+      - title: Open WebUI
+        description: Chat UI
+        url: https://openwebui.mansion.metacoma.org
+        icon: fas fa-comments
+        target: newtab
+      - title: Chat
+        description: Open WebUI alias
+        url: https://chat.mansion.metacoma.org
+        icon: fas fa-comment-dots
+        target: newtab
+      - title: LibreChat
+        description: LibreChat chat UI
+        url: https://librechat.mansion.metacoma.org
+        icon: fas fa-comment
+        target: newtab
+      - title: LibreChat Admin
+        description: LibreChat admin panel
+        url: https://librechat-admin.mansion.metacoma.org
+        icon: fas fa-user-shield
+        target: newtab
+
+  - name: Monitoring & Observability
+    icon: fas fa-chart-line
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: large
+    items:
+      - title: Grafana
+        description: Metrics, logs and dashboards
+        url: https://grafana.mansion.metacoma.org
+        icon: fas fa-chart-pie
+        target: newtab
+      - title: VictoriaMetrics
+        description: Metrics UI / Prometheus-compatible TSDB
+        url: https://victoria.mansion.metacoma.org/vmui/
+        icon: fas fa-chart-bar
+        target: newtab
+      - title: OTLP Collector
+        description: OpenTelemetry collector endpoint
+        url: https://otlp.mansion.metacoma.org
+        icon: fas fa-signal
+        target: newtab
+        statusCheck: false
+
+  - name: Dev & Infrastructure
+    icon: fas fa-server
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: large
+    items:
+      - title: Forgejo
+        description: Git repository hosting
+        url: https://forgejo.mansion.metacoma.org
+        icon: fas fa-code-branch
+        target: newtab
+      - title: ArgoCD
+        description: GitOps CD UI
+        url: http://172.25.1.2
+        icon: fas fa-rocket
+        target: newtab
+        statusCheck: false
+      - title: Shumoku
+        description: Network topology / monitoring
+        url: https://shumoku.mansion.metacoma.org
+        icon: fas fa-network-wired
+        target: newtab
+      - title: Pi-hole
+        description: DNS and ad blocking
+        url: https://pihole.mansion.metacoma.org
+        icon: fas fa-shield-alt
+        target: newtab
+      - title: Vault
+        description: Secrets management UI
+        url: http://172.25.1.4:8200/ui
+        icon: fas fa-lock
+        target: newtab
+        statusCheck: false
+
+  - name: MCP Services
+    icon: fas fa-plug
+    displayData:
+      sortBy: alphabetical
+      rows: 4
+      cols: 2
+      itemSize: medium
+    items:
+      - title: MCP Hub
+        description: MCP aggregation / management
+        url: https://mcphub.mansion.metacoma.org
+        icon: fas fa-layer-group
+        target: newtab
+      - title: Kubernetes MCP
+        description: Kubernetes MCP server
+        url: https://k8s-mcp.mansion.metacoma.org
+        icon: fas fa-cubes
+        target: newtab
+        statusCheck: false
+      - title: GitHub MCP
+        description: GitHub MCP server
+        url: https://github-mcp.mansion.metacoma.org
+        icon: fab fa-github
+        target: newtab
+        statusCheck: false
+      - title: Grafana MCP
+        description: Grafana MCP server
+        url: https://grafana-mcp.mansion.metacoma.org
+        icon: fas fa-chart-area
+        target: newtab
+        statusCheck: false
+      - title: Helm MCP
+        description: Helm chart MCP server
+        url: https://mcp-helm.mansion.metacoma.org
+        icon: fas fa-cubes
+        target: newtab
+        statusCheck: false
+      - title: ArtifactHub MCP
+        description: ArtifactHub search MCP
+        url: https://artifacthub-mcp.mansion.metacoma.org
+        icon: fas fa-box
+        target: newtab
+        statusCheck: false
+      - title: Package Version MCP
+        description: Package versions MCP
+        url: https://pkgver-mcp.mansion.metacoma.org
+        icon: fas fa-tags
+        target: newtab
+        statusCheck: false
+      - title: Donsetch MCP
+        description: Web research MCP
+        url: https://donsetch-mcp.mansion.metacoma.org
+        icon: fas fa-globe
+        target: newtab
+        statusCheck: false

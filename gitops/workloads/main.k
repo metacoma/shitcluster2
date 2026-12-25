@@ -30,6 +30,7 @@ import .apps.artifacthub_mcp as artifacthub_mcp
 import .apps.package_version_check_mcp as package_version_check_mcp
 import .apps.forgejo as forgejo
 import .apps.shumoku as shumoku
+import .apps.startpage as startpage
 import .apps.litellm as litellm
 import .apps.librechat as librechat
 import .apps.openwebui as openwebui
@@ -72,6 +73,7 @@ resources = [
     package_version_check_mcp.manifests
     forgejo.manifests
     shumoku.manifests
+    startpage.manifests
     litellm.manifests
     librechat.manifests
     openwebui.manifests
