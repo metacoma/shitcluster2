@@ -231,6 +231,7 @@ _openviking_values = {
             max_retries = 3
             text_source = "content_only"
         }
+        rerank = ov.rerank
         vlm = {
             api_base = ov.litellm_base_url
             api_key = "\${OPENVIKING_VLM_API_KEY}"

@@ -747,6 +747,17 @@ config = {
             dimension = 768
             base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
         }
+        # llama.cpp server with bge-reranker-v2-m3 GGUF on mcmp10:8091 (NUMA1).
+        # It exposes the Jina/OpenAI-style /v1/rerank (documents -> results/relevance_score).
+        rerank = {
+            provider = "openai"
+            api_base = "http://mcmp10.mgmt.mansion.shitcluster.io:8091/v1/rerank"
+            api_key = "local"
+            model = "bge-reranker-v2-m3"
+            threshold = 0.1
+            timeout = 30
+            max_input_tokens = 2048
+        }
         bootstrap_image = "curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
     }
     external = {
