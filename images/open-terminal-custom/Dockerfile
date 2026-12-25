@@ -97,6 +97,9 @@ RUN npm install --global --prefix /usr/local --include=optional \
 
 USER user
 
+# Debug check for LLDP binaries (temporary)
+RUN ls -la /usr/sbin/lldp* /usr/local/bin/lldp* || true; echo "PATH=$PATH"
+
 # Verify the tools are executable by the non-root runtime user.
 RUN pi --version \
     && kcl version \
