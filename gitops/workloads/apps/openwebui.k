@@ -348,43 +348,8 @@ _open_terminal_pi_configs = [
 # --- Open Terminal (code execution "machines") ---
 _terminal_service_account = term.name
 
-# Build a kubeconfig from the pod's in-cluster ServiceAccount. The token is read
-# dynamically via an exec credential plugin, so kubelet's SA token rotation works.
-_terminal_init_command = """set -eu
-rm -f /home/user/.local/bin/pi
-mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl /home/user/.kube
-cat > /home/user/.kube/incluster-token <<'TOKEN_EOF'
-#!/bin/sh
-exec jq -n --arg t "$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" \
-  '{apiVersion:"client.authentication.k8s.io/v1",kind:"ExecCredential",status:{token:$t}}'
-TOKEN_EOF
-cat > /home/user/.kube/config <<KUBECONFIG_EOF
-apiVersion: v1
-kind: Config
-clusters:
-- name: in-cluster
-  cluster:
-    server: https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT
-    certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-users:
-- name: in-cluster
-  user:
-    exec:
-      apiVersion: client.authentication.k8s.io/v1
-      command: /home/user/.kube/incluster-token
-      interactiveMode: Never
-contexts:
-- name: in-cluster
-  context:
-    cluster: in-cluster
-    user: in-cluster
-current-context: in-cluster
-KUBECONFIG_EOF
-chmod 0755 /home/user/.kube/incluster-token
-chmod 0600 /home/user/.kube/config
-chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl /home/user/.kube
-"""
-
+# The image ships a static in-cluster kubeconfig at /etc/kubernetes/kubeconfig;
+# the mounted ServiceAccount token is read via tokenFile by kubectl/client-go.
 _open_terminal_rbac = [
     k8s.ServiceAccount {
         metadata = {
@@ -466,14 +431,13 @@ _open_terminal_deployments = [
                     securityContext = {fsGroup = 1000}
                     initContainers = [{
                         # Pi and KCL are baked into term.image; prepare writable PVC
-                        # directories, drop the old Pi symlink installed by earlier
-                        # revisions so /usr/local/bin/pi from the image is used, and
-                        # write an in-cluster kubeconfig at /home/user/.kube/config.
+                        # directories and drop the old Pi symlink installed by earlier
+                        # revisions so /usr/local/bin/pi from the image is used.
                         name = "prepare"
                         image = term.image
                         imagePullPolicy = "IfNotPresent"
                         securityContext = {runAsUser = 0, runAsGroup = 0}
-                        command = ["sh", "-ce", _terminal_init_command]
+                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl; chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl"]
                         volumeMounts = [{name = "data", mountPath = "/home/user"}]
                     }]
                     containers = [{
@@ -524,7 +488,7 @@ _open_terminal_deployments = [
                             }
                         }, {
                             name = "KUBECONFIG"
-                            value = "/home/user/.kube/config"
+                            value = "/etc/kubernetes/kubeconfig"
                         }]
                         volumeMounts = [
                             {

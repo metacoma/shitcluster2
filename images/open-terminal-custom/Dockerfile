@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Custom Open Terminal image with Pi, KCL, ripgrep, kubectl, jq, yq, gh, sshpass,
-# SOPS/age, Ansible (Vault import), GNU make/git, and Mermaid CLI.
+# SOPS/age, Ansible (Vault import), GNU make/git, SNMP/LLDP clients, and Mermaid CLI.
 #
 # Base image is pinned to the upstream Open Terminal release used by the cluster.
 # KCL is copied from the same image the ArgoCD KCL plugin/CI uses
@@ -29,6 +29,7 @@ USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
          ripgrep jq gh chromium sshpass age make git \
+         snmp lldpd \
          python3 python3-venv python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
@@ -70,6 +71,13 @@ RUN python3 -m venv /opt/sops-to-vault/venv \
          -p /opt/ansible-collections -r /tmp/ansible-requirements.yml \
     && rm -f /tmp/ansible-requirements.yml
 
+# Static in-cluster kubeconfig. The mounted ServiceAccount token is referenced
+# via tokenFile, which client-go/kubectl reloads as kubelet rotates the token.
+# No initContainer or generated helper script is required.
+RUN mkdir -p /etc/kubernetes
+COPY kubeconfig /etc/kubernetes/kubeconfig
+
+ENV KUBECONFIG=/etc/kubernetes/kubeconfig
 ENV PATH="/opt/sops-to-vault/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Use the Chromium already installed in the base image for Mermaid rendering.
@@ -100,6 +108,9 @@ RUN pi --version \
     && ansible-playbook --version \
     && ansible-galaxy collection list community.hashi_vault | grep -q community.hashi_vault \
     && /opt/sops-to-vault/venv/bin/python -c 'import hvac, yaml' \
+    && snmpget --version >/dev/null \
+    && snmpwalk --version >/dev/null \
+    && kubectl config view --minify >/dev/null \
     && command -v pi \
     && command -v kcl \
     && command -v rg \
@@ -111,4 +122,9 @@ RUN pi --version \
     && command -v mmdc \
     && command -v sops \
     && command -v age \
-    && command -v ansible-playbook
+    && command -v ansible-playbook \
+    && command -v snmpget \
+    && command -v snmpwalk \
+    && command -v snmpbulkwalk \
+    && command -v lldpctl \
+    && command -v lldpcli

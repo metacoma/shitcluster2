@@ -65,6 +65,9 @@ jobs:
             ansible-playbook --version
             ansible-galaxy collection list community.hashi_vault | grep -q community.hashi_vault
             /opt/sops-to-vault/venv/bin/python -c 'import hvac, yaml'
+            snmpget --version
+            snmpwalk --version
+            kubectl config view --minify >/dev/null
             command -v pi
             command -v kcl
             command -v rg
@@ -77,6 +80,11 @@ jobs:
             command -v sops
             command -v age
             command -v ansible-playbook
+            command -v snmpget
+            command -v snmpwalk
+            command -v snmpbulkwalk
+            command -v lldpctl
+            command -v lldpcli
             printf "flowchart LR\n  A --> B\n" > /tmp/mermaid-smoke.mmd
             mmdc -i /tmp/mermaid-smoke.mmd -o /tmp/mermaid-smoke.svg
             test -s /tmp/mermaid-smoke.svg
