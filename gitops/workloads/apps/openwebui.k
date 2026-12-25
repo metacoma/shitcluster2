@@ -346,6 +346,71 @@ _open_terminal_pi_configs = [
 ]
 
 # --- Open Terminal (code execution "machines") ---
+_terminal_service_account = term.name
+
+# Build a kubeconfig from the pod's in-cluster ServiceAccount. The token is read
+# dynamically via an exec credential plugin, so kubelet's SA token rotation works.
+_terminal_init_command = """set -eu
+rm -f /home/user/.local/bin/pi
+mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl /home/user/.kube
+cat > /home/user/.kube/incluster-token <<'TOKEN_EOF'
+#!/bin/sh
+exec jq -n --arg t "$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" \
+  '{apiVersion:"client.authentication.k8s.io/v1",kind:"ExecCredential",status:{token:$t}}'
+TOKEN_EOF
+cat > /home/user/.kube/config <<KUBECONFIG_EOF
+apiVersion: v1
+kind: Config
+clusters:
+- name: in-cluster
+  cluster:
+    server: https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT
+    certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+users:
+- name: in-cluster
+  user:
+    exec:
+      apiVersion: client.authentication.k8s.io/v1
+      command: /home/user/.kube/incluster-token
+      interactiveMode: Never
+contexts:
+- name: in-cluster
+  context:
+    cluster: in-cluster
+    user: in-cluster
+current-context: in-cluster
+KUBECONFIG_EOF
+chmod 0755 /home/user/.kube/incluster-token
+chmod 0600 /home/user/.kube/config
+chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl /home/user/.kube
+"""
+
+_open_terminal_rbac = [
+    k8s.ServiceAccount {
+        metadata = {
+            name = _terminal_service_account
+            namespace = _ns
+        }
+    },
+    {
+        apiVersion = "rbac.authorization.k8s.io/v1"
+        kind = "ClusterRoleBinding"
+        metadata = {
+            name = _terminal_service_account + "-admin"
+        }
+        roleRef = {
+            apiGroup = "rbac.authorization.k8s.io"
+            kind = "ClusterRole"
+            name = "cluster-admin"
+        }
+        subjects = [{
+            kind = "ServiceAccount"
+            name = _terminal_service_account
+            namespace = _ns
+        }]
+    }
+]
+
 _open_terminal_pvcs = [
     k8s.PersistentVolumeClaim {
         metadata = {
@@ -395,18 +460,20 @@ _open_terminal_deployments = [
                 }
                 spec = {
                     nodeSelector = _config.nodeSelector.worker
+                    serviceAccountName = _terminal_service_account
                     # Open Terminal image runs as uid 1000 ("user"); make the fresh Longhorn
                     # volume writable for the container's non-root user.
                     securityContext = {fsGroup = 1000}
                     initContainers = [{
                         # Pi and KCL are baked into term.image; prepare writable PVC
-                        # directories and drop the old Pi symlink installed by earlier
-                        # revisions so /usr/local/bin/pi from the image is used.
+                        # directories, drop the old Pi symlink installed by earlier
+                        # revisions so /usr/local/bin/pi from the image is used, and
+                        # write an in-cluster kubeconfig at /home/user/.kube/config.
                         name = "prepare"
                         image = term.image
                         imagePullPolicy = "IfNotPresent"
                         securityContext = {runAsUser = 0, runAsGroup = 0}
-                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl; chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl"]
+                        command = ["sh", "-ce", _terminal_init_command]
                         volumeMounts = [{name = "data", mountPath = "/home/user"}]
                     }]
                     containers = [{
@@ -455,6 +522,9 @@ _open_terminal_deployments = [
                                     key = "GH_TOKEN"
                                 }
                             }
+                        }, {
+                            name = "KUBECONFIG"
+                            value = "/home/user/.kube/config"
                         }]
                         volumeMounts = [
                             {
@@ -730,6 +800,7 @@ manifests = [
     _openwebui_db_secret
     _postgres_statefulset
     _postgres_service
+    _open_terminal_rbac
     _open_terminal_pvcs
     _open_terminal_pi_configs
     _open_terminal_deployments
