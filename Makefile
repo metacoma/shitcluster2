@@ -107,7 +107,9 @@ sops_to_vault:
 	export VAULT_TOKEN="$$( $(VAULT_TOKEN_CMD) )" && \
 	export SOPS_AGE_KEY_FILE=$(SOPS_AGE_KEY_FILE) && \
 	cd ansible/sops-to-vault && \
-	. ../.venv/bin/activate && \
+	if [ -f ../.venv/bin/activate ]; then . ../.venv/bin/activate; \
+	elif [ -f /opt/sops-to-vault/venv/bin/activate ]; then . /opt/sops-to-vault/venv/bin/activate; \
+	fi && \
 	ansible-playbook sops_to_vault.yml \
 		-e vault_addr="$$VAULT_ADDR" \
 		-e vault_token="$$VAULT_TOKEN" \
