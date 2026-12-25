@@ -51,16 +51,6 @@ sections:
         url: https://chat.mansion.metacoma.org
         icon: fas fa-comment-dots
         target: newtab
-      - title: LibreChat
-        description: LibreChat chat UI
-        url: https://librechat.mansion.metacoma.org
-        icon: fas fa-comment
-        target: newtab
-      - title: LibreChat Admin
-        description: LibreChat admin panel
-        url: https://librechat-admin.mansion.metacoma.org
-        icon: fas fa-user-shield
-        target: newtab
 
   - name: Monitoring & Observability
     icon: fas fa-chart-line
@@ -120,6 +110,33 @@ sections:
         description: Secrets management UI
         url: http://172.25.1.4:8200/ui
         icon: fas fa-lock
+        target: newtab
+        statusCheck: false
+
+  - name: Network
+    icon: fas fa-network-wired
+    displayData:
+      sortBy: alphabetical
+      rows: 3
+      cols: 2
+      itemSize: medium
+    items:
+      - title: OpenWrt (public)
+        description: OpenWrt router/switch on public network, LuCI
+        url: http://172.25.0.1
+        icon: fas fa-globe
+        target: newtab
+        statusCheck: false
+      - title: MikroTik switch2
+        description: MikroTik RouterOS switch
+        url: http://172.24.0.5
+        icon: fas fa-network-wired
+        target: newtab
+        statusCheck: false
+      - title: D-Link sw0
+        description: D-Link DGS-1100-10/ME switch
+        url: http://172.24.0.6
+        icon: fas fa-network-wired
         target: newtab
         statusCheck: false
 
