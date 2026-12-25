@@ -19,6 +19,7 @@ ARG SOPS_SHA256=e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b
 ARG ANSIBLE_VERSION=11.13.0
 ARG ANSIBLE_COLLECTIONS_VERSION=6.2.1
 ARG HVAC_VERSION=2.4.0
+ARG OPENVIKING_PI_VERSION=v0.6.0
 
 USER root
 
@@ -103,6 +104,19 @@ RUN npm install --global --prefix /usr/local --include=optional \
       @mermaid-js/mermaid-cli@12.2.0 \
     && npm cache clean --force
 
+# OpenViking Pi memory extension, baked into the image at /opt/openviking-pi-extension.
+# The init container copies it into the Pi PVC (~/.pi/agent/extensions/openviking);
+# Pi auto-discovers that directory without a packages entry, avoiding double loading.
+RUN git clone --depth 1 --branch "${OPENVIKING_PI_VERSION}" \
+      https://github.com/volcengine/OpenViking.git /opt/openviking-src \
+    && cd /opt/openviking-src \
+    && node examples/memory-plugin-shared/sync.mjs \
+    && mkdir -p /opt/openviking-pi-extension \
+    && cp -R examples/pi-coding-agent-extension/. /opt/openviking-pi-extension/ \
+    && npm ci --prefix /opt/openviking-pi-extension --omit=dev --ignore-scripts \
+    && rm -rf /opt/openviking-src \
+    && chmod -R a+rX /opt/openviking-pi-extension
+
 USER user
 
 # Verify the tools are executable by the non-root runtime user.
@@ -139,4 +153,7 @@ RUN pi --version \
     && command -v snmpwalk \
     && command -v snmpbulkwalk \
     && command -v lldpctl \
-    && command -v lldpcli
+    && command -v lldpcli \
+    && test -f /opt/openviking-pi-extension/index.ts \
+    && test -d /opt/openviking-pi-extension/shared \
+    && test -d /opt/openviking-pi-extension/node_modules/@modelcontextprotocol/client

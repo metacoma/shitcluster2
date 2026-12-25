@@ -85,6 +85,9 @@ jobs:
             command -v snmpbulkwalk
             command -v lldpctl
             command -v lldpcli
+            test -f /opt/openviking-pi-extension/index.ts
+            test -d /opt/openviking-pi-extension/shared
+            test -d /opt/openviking-pi-extension/node_modules/@modelcontextprotocol/client
             printf "flowchart LR\n  A --> B\n" > /tmp/mermaid-smoke.mmd
             mmdc -i /tmp/mermaid-smoke.mmd -o /tmp/mermaid-smoke.svg
             test -s /tmp/mermaid-smoke.svg

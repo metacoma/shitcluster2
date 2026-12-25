@@ -708,6 +708,52 @@ config = {
             terminal = "10Gi"
         }
     }
+    openviking = {
+        namespace = "openviking"
+        ingress_host = "openviking.mansion.metacoma.org"
+        # ArgoCD Helm chart from the published upstream repository (chart 0.2.0, app v0.6.0).
+        chart_repo = "https://github.com/volcengine/OpenViking.git"
+        chart_path = "deploy/helm/openviking"
+        chart_version = "v0.6.0"
+        app_version = "v0.6.0"
+        image_repository = "ghcr.io/volcengine/openviking"
+        model = "openai/deepseek-v4.1-flash"
+        litellm_base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
+        litellm_api_key = "ref+vault://kv/litellm#master_key"
+        root_api_key = "ref+vault://kv/openviking#root_api_key"
+        user_api_key = "ref+vault://kv/openviking#user_api_key"
+        account_seed = "ref+vault://kv/openviking#account_seed"
+        user_seed = "ref+vault://kv/openviking#user_seed"
+        management_key = "ref+vault://kv/openviking#management_key"
+        encryption_root_key = "ref+vault://kv/openviking#encryption_root_key"
+        account_id = "default"
+        admin_user_id = "admin"
+        user_id = "agent"
+        public_url = "https://openviking.mansion.metacoma.org"
+        mcp_url = "https://openviking.mansion.metacoma.org/mcp"
+        cors_origins = ["https://openviking.mansion.metacoma.org"]
+        storage = {
+            data = "20Gi"
+            embedding = "2Gi"
+        }
+        resources = {
+            requests = {cpu = "500m", memory = "1Gi"}
+            limits = {cpu = "2", memory = "4Gi"}
+        }
+        embedding_resources = {
+            requests = {cpu = "500m", memory = "1Gi"}
+            limits = {cpu = "2", memory = "3Gi"}
+        }
+        embedding = {
+            # TEI official CPU image, 1.10.1, pinned by digest.
+            image = "ghcr.io/huggingface/text-embeddings-inference@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f"
+            model = "Qwen/Qwen3-Embedding-0.6B"
+            dimension = 1024
+            port = 8080
+            base_url = "http://openviking-embedding.openviking.svc.k8s.mansion.shitcluster.io:8080/v1"
+        }
+        bootstrap_image = "curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
+    }
     external = {
         llamacpp = {
             host = "mcmp10.mgmt.mansion.shitcluster.io"
