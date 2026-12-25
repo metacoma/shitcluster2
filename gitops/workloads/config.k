@@ -735,24 +735,16 @@ config = {
         cors_origins = ["https://openviking.mansion.metacoma.org"]
         storage = {
             data = "20Gi"
-            embedding = "2Gi"
         }
         resources = {
             requests = {cpu = "500m", memory = "1Gi"}
             limits = {cpu = "2", memory = "4Gi"}
         }
-        embedding_resources = {
-            requests = {cpu = "500m", memory = "1Gi"}
-            limits = {cpu = "2", memory = "4Gi"}
-        }
         embedding = {
-            # TEI official CPU image, 1.10.1, pinned by digest.
-            image = "ghcr.io/huggingface/text-embeddings-inference@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f"
             # OpenViking uses LiteLLM as the embedding proxy; LiteLLM forwards to
             # TEI gte-multilingual-base on mcmp10:8089 (NUMA0, dim 768).
             model = "openai/gte-multilingual-base"
             dimension = 768
-            port = 8080
             base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
         }
         bootstrap_image = "curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"

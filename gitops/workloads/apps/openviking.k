@@ -30,113 +30,6 @@ _openviking_secret = k8s.Secret {
     }
 }
 
-# --- CPU-only TEI embedding service (gte-multilingual-base, 768 dims) ---
-_openviking_embedding_pvc = {
-    apiVersion = "v1"
-    kind = "PersistentVolumeClaim"
-    metadata = {
-        name = "openviking-embedding-data"
-        namespace = _ns
-        labels = {app = "openviking-embedding"}
-        annotations = {"helm.sh/resource-policy" = "keep"}
-    }
-    spec = {
-        accessModes = ["ReadWriteOnce"]
-        storageClassName = _config.storageClass
-        resources = {
-            requests = {storage = ov.storage.embedding}
-        }
-    }
-}
-
-_openviking_embedding_deployment = {
-    apiVersion = "apps/v1"
-    kind = "Deployment"
-    metadata = {
-        name = "openviking-embedding"
-        namespace = _ns
-        labels = {app = "openviking-embedding"}
-    }
-    spec = {
-        replicas = 1
-        strategy = {type = "Recreate"}
-        selector = {
-            matchLabels = {app = "openviking-embedding"}
-        }
-        template = {
-            metadata = {
-                labels = {app = "openviking-embedding"}
-            }
-            spec = {
-                nodeSelector = _config.nodeSelector.worker
-                containers = [{
-                    name = "tei"
-                    image = emb.image
-                    imagePullPolicy = "IfNotPresent"
-                    args = ["--model-id", emb.model, "--port", str(emb.port), "--dtype", "float32", "--max-batch-tokens", "2048", "--max-concurrent-requests", "16"]
-                    ports = [{
-                        name = "http"
-                        containerPort = emb.port
-                        protocol = "TCP"
-                    }]
-                    env = [
-                        {name = "HF_HUB_DISABLE_TELEMETRY", value = "1"}
-                    ]
-                    startupProbe = {
-                        httpGet = {path = "/health", port = "http"}
-                        periodSeconds = 5
-                        timeoutSeconds = 5
-                        failureThreshold = 120
-                    }
-                    readinessProbe = {
-                        httpGet = {path = "/health", port = "http"}
-                        periodSeconds = 10
-                        timeoutSeconds = 5
-                        failureThreshold = 3
-                    }
-                    livenessProbe = {
-                        httpGet = {path = "/health", port = "http"}
-                        periodSeconds = 30
-                        timeoutSeconds = 5
-                        failureThreshold = 3
-                    }
-                    resources = ov.embedding_resources
-                    volumeMounts = [{
-                        name = "model-cache"
-                        mountPath = "/data"
-                    }]
-                }]
-                volumes = [{
-                    name = "model-cache"
-                    persistentVolumeClaim = {
-                        claimName = _openviking_embedding_pvc.metadata.name
-                    }
-                }]
-            }
-        }
-    }
-}
-
-_openviking_embedding_service = {
-    apiVersion = "v1"
-    kind = "Service"
-    metadata = {
-        name = "openviking-embedding"
-        namespace = _ns
-        labels = {app = "openviking-embedding"}
-    }
-    spec = {
-        type = "ClusterIP"
-        selector = {app = "openviking-embedding"}
-        ports = [{
-            name = "http"
-            port = emb.port
-            targetPort = "http"
-            protocol = "TCP"
-        }]
-    }
-}
-
 # --- Bootstrap empty database: create account/admin and the shared user key ---
 # Seeds are stored in Vault so the created user key matches ov.user_api_key.
 _bootstrap_script = """
@@ -432,9 +325,6 @@ _namespace = k8s.Namespace {
 manifests = [
     _namespace
     _openviking_secret
-    _openviking_embedding_pvc
-    _openviking_embedding_deployment
-    _openviking_embedding_service
     _openviking_app
     _openviking_bootstrap_job
 ]
