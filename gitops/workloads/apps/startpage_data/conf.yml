@@ -7,9 +7,10 @@ pageInfo:
     - title: Dashy docs
       path: https://dashy.to/docs
   footer: "mansion.metacoma.org"
+  color: "#7aa2f7"
 
 appConfig:
-  theme: colorful
+  theme: tokyo-night
   startingView: home
   statusCheck: true
   statusCheckInterval: 0
@@ -51,6 +52,12 @@ sections:
         url: https://chat.mansion.metacoma.org
         icon: fas fa-comment-dots
         target: newtab
+      - title: Project Maya
+        description: Project Maya server on mcmp10
+        url: http://mcmp10.public.mansion.shitcluster.io:8081
+        icon: fas fa-flask
+        target: newtab
+        statusCheck: false
 
   - name: Monitoring & Observability
     icon: fas fa-chart-line
@@ -103,7 +110,7 @@ sections:
         target: newtab
       - title: Pi-hole
         description: DNS and ad blocking
-        url: https://pihole.mansion.metacoma.org
+        url: https://pihole.mansion.metacoma.org/admin/
         icon: fas fa-shield-alt
         target: newtab
       - title: Vault
