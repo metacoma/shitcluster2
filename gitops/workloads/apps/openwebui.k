@@ -346,6 +346,36 @@ _open_terminal_pi_configs = [
 ]
 
 # --- Open Terminal (code execution "machines") ---
+_terminal_service_account = term.name
+
+# The image ships a static in-cluster kubeconfig at /etc/kubernetes/kubeconfig;
+# the mounted ServiceAccount token is read via tokenFile by kubectl/client-go.
+_open_terminal_rbac = [
+    k8s.ServiceAccount {
+        metadata = {
+            name = _terminal_service_account
+            namespace = _ns
+        }
+    },
+    {
+        apiVersion = "rbac.authorization.k8s.io/v1"
+        kind = "ClusterRoleBinding"
+        metadata = {
+            name = _terminal_service_account + "-admin"
+        }
+        roleRef = {
+            apiGroup = "rbac.authorization.k8s.io"
+            kind = "ClusterRole"
+            name = "cluster-admin"
+        }
+        subjects = [{
+            kind = "ServiceAccount"
+            name = _terminal_service_account
+            namespace = _ns
+        }]
+    }
+]
+
 _open_terminal_pvcs = [
     k8s.PersistentVolumeClaim {
         metadata = {
@@ -395,6 +425,7 @@ _open_terminal_deployments = [
                 }
                 spec = {
                     nodeSelector = _config.nodeSelector.worker
+                    serviceAccountName = _terminal_service_account
                     # Open Terminal image runs as uid 1000 ("user"); make the fresh Longhorn
                     # volume writable for the container's non-root user.
                     securityContext = {fsGroup = 1000}
@@ -455,6 +486,9 @@ _open_terminal_deployments = [
                                     key = "GH_TOKEN"
                                 }
                             }
+                        }, {
+                            name = "KUBECONFIG"
+                            value = "/etc/kubernetes/kubeconfig"
                         }]
                         volumeMounts = [
                             {
@@ -730,6 +764,7 @@ manifests = [
     _openwebui_db_secret
     _postgres_statefulset
     _postgres_service
+    _open_terminal_rbac
     _open_terminal_pvcs
     _open_terminal_pi_configs
     _open_terminal_deployments
