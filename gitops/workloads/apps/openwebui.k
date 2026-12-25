@@ -274,10 +274,10 @@ _pi_models_json_for = lambda profile : any -> str {
                     id = pi.model
                     name = "DeepSeek V4.1 Flash"
                     reasoning = True
-                    # Project Maya's current deepseek-v4.1-flash run has context 524288
+                    # Project Maya's current deepseek-v4.1-flash run has context 1048576
                     # and vision enabled (images: true, input modalities text+image).
                     input = ["text", "image"]
-                    contextWindow = 524288
+                    contextWindow = 1048576
                     maxTokens = profile.maxTokens
                     # Pi hides xhigh/max unless explicitly mapped. Deep needs
                     # thinkingLevelMap max -> max so defaultThinkingLevel=max
