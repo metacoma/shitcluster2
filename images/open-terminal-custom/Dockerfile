@@ -87,6 +87,11 @@ COPY kubeconfig /etc/kubernetes/kubeconfig
 ENV KUBECONFIG=/etc/kubernetes/kubeconfig
 ENV PATH="/opt/sops-to-vault/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
+# Also expose Ansible entrypoints in /usr/local/bin so login shells that reset
+# PATH still find them (the workflow smoke test and runtime shells may use -l).
+RUN ln -s /opt/sops-to-vault/venv/bin/ansible-playbook /usr/local/bin/ansible-playbook \
+    && ln -s /opt/sops-to-vault/venv/bin/ansible-galaxy /usr/local/bin/ansible-galaxy
+
 # Use the Chromium already installed in the base image for Mermaid rendering.
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
