@@ -64,7 +64,7 @@ jobs:
             make --version
             ansible-playbook --version
             ansible-galaxy collection list community.hashi_vault | grep -q community.hashi_vault
-            /opt/sops-to-vault/venv/bin/python -c 'import hvac, yaml'
+            /opt/sops-to-vault/venv/bin/python -c "import hvac, yaml"
             snmpget --version
             snmpwalk --version
             kubectl config view --minify >/dev/null
