@@ -64,10 +64,11 @@ post() {
   esac
 }
 
+# Build JSON payloads with printf so KCL string escaping does not strip shell quotes.
 post /api/v1/admin/accounts \
-  "{\"account_id\":\"$OV_ACCOUNT_ID\",\"admin_user_id\":\"$OV_ADMIN_USER_ID\",\"seed\":\"$OV_ACCOUNT_SEED\"}"
+  "$(printf '{\"account_id\":\"%s\",\"admin_user_id\":\"%s\",\"seed\":\"%s\"}' "$OV_ACCOUNT_ID" "$OV_ADMIN_USER_ID" "$OV_ACCOUNT_SEED")"
 post "/api/v1/admin/accounts/$OV_ACCOUNT_ID/users" \
-  "{\"user_id\":\"$OV_USER_ID\",\"role\":\"user\",\"seed\":\"$OV_USER_SEED\"}"
+  "$(printf '{\"user_id\":\"%s\",\"role\":\"user\",\"seed\":\"%s\"}' "$OV_USER_ID" "$OV_USER_SEED")"
 echo "OpenViking bootstrap complete"
 """
 
