@@ -5,7 +5,8 @@
     "toolIds": [
       "inline_visualizer",
       "ask_user",
-      "server:mcp:research_mcp"
+      "server:mcp:research_mcp",
+      "server:mcp:openviking"
     ]
   },
   "params": {
