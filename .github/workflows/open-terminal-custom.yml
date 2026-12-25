@@ -60,6 +60,11 @@ jobs:
             gh --version
             sshpass -V
             mmdc --version
+            sops --version
+            make --version
+            ansible-playbook --version
+            ansible-galaxy collection list community.hashi_vault | grep -q community.hashi_vault
+            /opt/sops-to-vault/venv/bin/python -c 'import hvac, yaml'
             command -v pi
             command -v kcl
             command -v rg
@@ -69,6 +74,9 @@ jobs:
             command -v gh
             command -v sshpass
             command -v mmdc
+            command -v sops
+            command -v age
+            command -v ansible-playbook
             printf "flowchart LR\n  A --> B\n" > /tmp/mermaid-smoke.mmd
             mmdc -i /tmp/mermaid-smoke.mmd -o /tmp/mermaid-smoke.svg
             test -s /tmp/mermaid-smoke.svg
