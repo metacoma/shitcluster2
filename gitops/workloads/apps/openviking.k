@@ -19,8 +19,9 @@ _openviking_secret = k8s.Secret {
         # OpenViking API-key mode: root key administers, user key is used by OWUI/Pi.
         "root-api-key" = ov.root_api_key
         "user-api-key" = ov.user_api_key
-        # LiteLLM master key is reused for the OpenAI-compatible VLM/query planner.
+        # LiteLLM master key is reused for VLM/query planner and the embedding proxy.
         "vlm-api-key" = ov.litellm_api_key
+        "embedding-api-key" = ov.litellm_api_key
         "account-seed" = ov.account_seed
         "user-seed" = ov.user_seed
         # Embedded Context API management key (>=32 chars) and local encryption root key.
@@ -29,7 +30,7 @@ _openviking_secret = k8s.Secret {
     }
 }
 
-# --- CPU-only TEI embedding service (Qwen3-Embedding-0.6B, 1024 dims) ---
+# --- CPU-only TEI embedding service (gte-multilingual-base, 768 dims) ---
 _openviking_embedding_pvc = {
     apiVersion = "v1"
     kind = "PersistentVolumeClaim"
@@ -72,7 +73,7 @@ _openviking_embedding_deployment = {
                     name = "tei"
                     image = emb.image
                     imagePullPolicy = "IfNotPresent"
-                    args = ["--model-id", emb.model, "--port", str(emb.port)]
+                    args = ["--model-id", emb.model, "--port", str(emb.port), "--dtype", "float32", "--max-batch-tokens", "2048", "--max-concurrent-requests", "16"]
                     ports = [{
                         name = "http"
                         containerPort = emb.port
@@ -327,7 +328,7 @@ _openviking_values = {
         embedding = {
             dense = {
                 api_base = emb.base_url
-                api_key = "local"
+                api_key = "\${OPENVIKING_EMBEDDING_API_KEY}"
                 provider = "openai"
                 dimension = emb.dimension
                 model = emb.model
@@ -376,6 +377,12 @@ _openviking_values = {
             name = "OPENVIKING_VLM_API_KEY"
             valueFrom = {
                 secretKeyRef = {name = "openviking-secrets", key = "vlm-api-key"}
+            }
+        }
+        {
+            name = "OPENVIKING_EMBEDDING_API_KEY"
+            valueFrom = {
+                secretKeyRef = {name = "openviking-secrets", key = "embedding-api-key"}
             }
         }
         {
