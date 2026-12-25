@@ -470,7 +470,7 @@ _open_terminal_deployments = [
                         image = term.image
                         imagePullPolicy = "IfNotPresent"
                         securityContext = {runAsUser = 0, runAsGroup = 0}
-                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.openviking /home/user/.cache/kcl; rm -rf /home/user/.pi/agent/extensions/openviking; cp -a /opt/openviking-pi-extension/. /home/user/.pi/agent/extensions/openviking/; chown -R 1000:1000 /home/user/.pi /home/user/.openviking /home/user/.cache/kcl"]
+                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; rm -rf /home/user/.pi/agent/extensions/openviking; mkdir -p /home/user/.pi/agent/sessions /home/user/.pi/agent/extensions/openviking /home/user/.openviking /home/user/.cache/kcl; cp -a /opt/openviking-pi-extension/. /home/user/.pi/agent/extensions/openviking/; chown -R 1000:1000 /home/user/.pi /home/user/.openviking /home/user/.cache/kcl"]
                         volumeMounts = [{name = "data", mountPath = "/home/user"}]
                     }]
                     containers = [{
