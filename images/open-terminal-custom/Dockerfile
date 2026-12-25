@@ -71,8 +71,11 @@ RUN python3 -m venv /opt/sops-to-vault/venv \
          -p /opt/ansible-collections -r /tmp/ansible-requirements.yml \
     && rm -f /tmp/ansible-requirements.yml
 
-# Ensure the LLDP client binaries are available on the runtime PATH too.
-RUN ln -s /usr/sbin/lldpcli /usr/local/bin/lldpcli \
+# Debian ships lldpcli setuid _lldpd with mode 0750 (group adm), so the non-root
+# runtime user cannot execute it by default. Allow execution by all (keeping the
+# setuid bit) and expose both names in /usr/local/bin.
+RUN chmod 4755 /usr/sbin/lldpcli \
+    && ln -s /usr/sbin/lldpcli /usr/local/bin/lldpcli \
     && ln -s /usr/sbin/lldpctl /usr/local/bin/lldpctl
 
 # Static in-cluster kubeconfig. The mounted ServiceAccount token is referenced
@@ -96,9 +99,6 @@ RUN npm install --global --prefix /usr/local --include=optional \
     && npm cache clean --force
 
 USER user
-
-# Debug check for LLDP binaries (temporary)
-RUN ls -la /usr/sbin/lldp* /usr/local/bin/lldp* || true; echo "PATH=$PATH"
 
 # Verify the tools are executable by the non-root runtime user.
 RUN pi --version \
