@@ -202,6 +202,15 @@ _model_list = [
             api_key = "local"
         }
     }
+    # --- Embedding: TEI gte-multilingual-base on mcmp10:8089 (OpenAI-compatible /v1/embeddings) ---
+    {
+        model_name = "openai/gte-multilingual-base"
+        litellm_params = {
+            model = "openai/gte-multilingual-base"
+            api_base = "http://${backend}:8089/v1"
+            api_key = "local"
+        }
+    }
 ]
 
 _litellm_ingress_paths = [

@@ -6,6 +6,7 @@ import config as cfg
 
 _config = cfg.config
 ow = _config.openwebui
+ov = _config.openviking
 pg = ow.postgres
 term = ow.terminal
 pi = ow.pi
@@ -35,6 +36,23 @@ _tool_server_connections = json.encode([
             id = "research_mcp"
             name = "Research MCP"
             description = "Optimized web search, Markdown page reading, grep, links and browser_raw"
+        }
+    }
+    {
+        type = "mcp"
+        url = ov.mcp_url
+        path = "mcp"
+        auth_type = "bearer"
+        key = ov.user_api_key + "+"
+        headers = {}
+        config = {
+            enable = True
+            access_grants = []
+        }
+        info = {
+            id = "openviking"
+            name = "OpenViking"
+            description = "OpenViking context database: long-term memory, knowledge RAG and skills"
         }
     }
 ])
@@ -73,6 +91,7 @@ _openwebui_secret = k8s.Secret {
         RESEARCH_MCP_TOKEN = ow.research_mcp_token
         GH_TOKEN = ow.github_token
         OPEN_TERMINAL_API_KEY = ow.open_terminal_api_key
+        OPENVIKING_API_KEY = ov.user_api_key
     }
 }
 
@@ -318,6 +337,18 @@ _pi_mcp_json = json.encode({
     }
 })
 
+# OpenViking Pi extension settings (credentials come from OPENVIKING_URL/API_KEY env).
+_pi_openviking_config_json = json.encode({
+    url = ov.public_url
+    plugin = {
+        pi = {
+            enabled = True
+            autoCapture = True
+            takeoverEnabled = False
+        }
+    }
+})
+
 # Appended to Pi's system prompt via ~/.pi/agent/APPEND_SYSTEM.md.
 # Pi loads Open WebUI skills through the Open Terminal tunnel's owui CLI.
 _pi_append_system_md = """When the user references a skill using $<skill-name>:
@@ -340,6 +371,7 @@ _open_terminal_pi_configs = [
             "settings.json" = _pi_settings_json_for(profile)
             "mcp.json" = _pi_mcp_json
             "APPEND_SYSTEM.md" = _pi_append_system_md
+            "ovcli.conf" = _pi_openviking_config_json
         }
     }
     for profile in term.profiles
@@ -420,6 +452,7 @@ _open_terminal_deployments = [
                             settings = _pi_settings_json_for(profile)
                             mcp = _pi_mcp_json
                             append = _pi_append_system_md
+                            openviking = _pi_openviking_config_json
                         })
                     }
                 }
@@ -437,7 +470,7 @@ _open_terminal_deployments = [
                         image = term.image
                         imagePullPolicy = "IfNotPresent"
                         securityContext = {runAsUser = 0, runAsGroup = 0}
-                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.cache/kcl; chown -R 1000:1000 /home/user/.pi /home/user/.cache/kcl"]
+                        command = ["sh", "-ce", "set -eu; rm -f /home/user/.local/bin/pi; mkdir -p /home/user/.pi/agent/sessions /home/user/.openviking /home/user/.cache/kcl; rm -rf /home/user/.pi/agent/extensions/openviking; cp -a /opt/openviking-pi-extension/. /home/user/.pi/agent/extensions/openviking/; chown -R 1000:1000 /home/user/.pi /home/user/.openviking /home/user/.cache/kcl"]
                         volumeMounts = [{name = "data", mountPath = "/home/user"}]
                     }]
                     containers = [{
@@ -487,6 +520,17 @@ _open_terminal_deployments = [
                                 }
                             }
                         }, {
+                            name = "OPENVIKING_API_KEY"
+                            valueFrom = {
+                                secretKeyRef = {
+                                    name = "openwebui-secrets"
+                                    key = "OPENVIKING_API_KEY"
+                                }
+                            }
+                        }, {
+                            name = "OPENVIKING_URL"
+                            value = ov.public_url
+                        }, {
                             name = "KUBECONFIG"
                             value = "/etc/kubernetes/kubeconfig"
                         }]
@@ -517,6 +561,12 @@ _open_terminal_deployments = [
                                 name = "pi-config"
                                 mountPath = "/home/user/.pi/agent/APPEND_SYSTEM.md"
                                 subPath = "APPEND_SYSTEM.md"
+                                readOnly = True
+                            }
+                            {
+                                name = "pi-config"
+                                mountPath = "/home/user/.openviking/ovcli.conf"
+                                subPath = "ovcli.conf"
                                 readOnly = True
                             }
                         ]

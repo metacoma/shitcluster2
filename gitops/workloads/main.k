@@ -35,6 +35,7 @@ import .apps.litellm as litellm
 import .apps.librechat as librechat
 import .apps.openwebui as openwebui
 import .apps.openwebui_bootstrap as openwebui_bootstrap
+import .apps.openviking as openviking
 import .apps.mattermost as mattermost
 import .apps.pongbot as pongbot
 
@@ -78,6 +79,7 @@ resources = [
     librechat.manifests
     openwebui.manifests
     openwebui_bootstrap.manifests
+    openviking.manifests
     mattermost.manifests
     pongbot.manifests
 ]

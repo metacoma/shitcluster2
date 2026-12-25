@@ -682,9 +682,10 @@ config = {
         terminal = {
             name = "open-terminal"
             # Custom image: open-terminal:0.19.4 + Pi 1.10.0 + KCL 0.11.2 + ripgrep + kubectl 1.35.4
-            # + jq + yq 4.55.1 + gh 2.108.0 + sshpass + mermaid-cli 12.2.0.
+            # + jq + yq 4.55.1 + gh 2.108.0 + sshpass + mermaid-cli 12.2.0
+            # + OpenViking Pi extension v0.6.0 baked at /opt/openviking-pi-extension.
             # Tag 0.19.4-pi1.10.0-kcl0.11.2; pinned by digest for immutable pulls.
-            image = "ghcr.io/metacoma/open-terminal-custom@sha256:6c21dd4af9a6c60de7d2b7d456e273a5a4752da366b2a8970690aba1b84ece76"
+            image = "ghcr.io/metacoma/open-terminal-custom@sha256:f49a756209ba302b7321c24d7e5a02bfd8b62c05cf9e84f7bb4bebdbd86dcc56"
             port = 8000
             # One separate Open Terminal instance + Pi profile per entry.
             # Each has its own PVC, ConfigMap, Deployment, Service and Open WebUI
@@ -707,6 +708,57 @@ config = {
             postgres = "5Gi"
             terminal = "10Gi"
         }
+    }
+    openviking = {
+        namespace = "openviking"
+        ingress_host = "openviking.mansion.metacoma.org"
+        # ArgoCD Helm chart from the published upstream repository (chart 0.2.0, app v0.6.0).
+        chart_repo = "https://github.com/volcengine/OpenViking.git"
+        chart_path = "deploy/helm/openviking"
+        chart_version = "v0.6.0"
+        app_version = "v0.6.0"
+        image_repository = "ghcr.io/volcengine/openviking"
+        model = "openai/deepseek-v4.1-flash"
+        litellm_base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
+        litellm_api_key = "ref+vault://kv/litellm#master_key"
+        root_api_key = "ref+vault://kv/openviking#root_api_key"
+        user_api_key = "ref+vault://kv/openviking#user_api_key"
+        account_seed = "ref+vault://kv/openviking#account_seed"
+        user_seed = "ref+vault://kv/openviking#user_seed"
+        management_key = "ref+vault://kv/openviking#management_key"
+        encryption_root_key = "ref+vault://kv/openviking#encryption_root_key"
+        account_id = "default"
+        admin_user_id = "admin"
+        user_id = "agent"
+        public_url = "https://openviking.mansion.metacoma.org"
+        mcp_url = "https://openviking.mansion.metacoma.org/mcp"
+        cors_origins = ["https://openviking.mansion.metacoma.org"]
+        storage = {
+            data = "20Gi"
+        }
+        resources = {
+            requests = {cpu = "500m", memory = "1Gi"}
+            limits = {cpu = "2", memory = "4Gi"}
+        }
+        embedding = {
+            # OpenViking uses LiteLLM as the embedding proxy; LiteLLM forwards to
+            # TEI gte-multilingual-base on mcmp10:8089 (NUMA0, dim 768).
+            model = "openai/gte-multilingual-base"
+            dimension = 768
+            base_url = "http://litellm.ai.svc.k8s.mansion.shitcluster.io:4000/v1"
+        }
+        # llama.cpp server with bge-reranker-v2-m3 GGUF on mcmp10:8091 (NUMA1).
+        # It exposes the Jina/OpenAI-style /v1/rerank (documents -> results/relevance_score).
+        rerank = {
+            provider = "openai"
+            api_base = "http://mcmp10.mgmt.mansion.shitcluster.io:8091/v1/rerank"
+            api_key = "local"
+            model = "bge-reranker-v2-m3"
+            threshold = 0.1
+            timeout = 30
+            max_input_tokens = 2048
+        }
+        bootstrap_image = "curlimages/curl@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"
     }
     external = {
         llamacpp = {
