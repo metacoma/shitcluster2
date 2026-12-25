@@ -338,6 +338,8 @@ _pi_mcp_json = json.encode({
 })
 
 # OpenViking Pi extension settings (credentials come from OPENVIKING_URL/API_KEY env).
+# Embedding-backed searches can exceed the default 15s MCP tool-call timeout under
+# load (TEI embedding calls observed at 30-90s), so allow Pi tool calls to wait.
 _pi_openviking_config_json = json.encode({
     url = ov.public_url
     plugin = {
@@ -345,6 +347,7 @@ _pi_openviking_config_json = json.encode({
             enabled = True
             autoCapture = True
             takeoverEnabled = False
+            timeoutMs = 120000
         }
     }
 })
