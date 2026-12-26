@@ -1560,11 +1560,11 @@
               },
               {
                 "color": "yellow",
-                "value": 350
+                "value": 320
               },
               {
                 "color": "red",
-                "value": 450
+                "value": 400
               }
             ]
           },
@@ -1621,7 +1621,7 @@
           },
           "mappings": [],
           "min": 0,
-          "max": 3000,
+          "max": 4000,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1631,11 +1631,11 @@
               },
               {
                 "color": "yellow",
-                "value": 2400
+                "value": 3000
               },
               {
                 "color": "red",
-                "value": 2800
+                "value": 3600
               }
             ]
           },
