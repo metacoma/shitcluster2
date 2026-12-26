@@ -411,8 +411,12 @@ exec "$EXPORTER" --smartctl.path="$SMARTCTL" --smartctl.powermode-check=standby 
     monitoring_app(mon_cfg.vm_single.helm, values={
         server = {
             nodeSelector = _config.nodeSelector.worker
+            # Keep 1 month retention; the chart default PVC is 16Gi, so pin
+            # 32Gi to leave headroom for metrics + compaction.
+            retentionPeriod = 1
             persistentVolume = {
                 enabled = True
+                size = "32Gi"
                 storageClassName = _config.storageClass
             }
             extraArgs = {
