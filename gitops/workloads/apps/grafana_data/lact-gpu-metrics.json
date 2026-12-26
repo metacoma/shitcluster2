@@ -161,7 +161,7 @@
               }
             }
           ],
-          "max": 450,
+          "max": 320,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -172,11 +172,11 @@
               },
               {
                 "color": "yellow",
-                "value": 315
+                "value": 270
               },
               {
                 "color": "red",
-                "value": 405
+                "value": 310
               }
             ]
           },
@@ -255,7 +255,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -327,7 +327,7 @@
               }
             }
           ],
-          "max": 110,
+          "max": 90,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -342,7 +342,7 @@
               },
               {
                 "color": "red",
-                "value": 90
+                "value": 80
               }
             ]
           },
@@ -587,11 +587,11 @@
               },
               {
                 "color": "yellow",
-                "value": 33.6
+                "value": 42
               },
               {
                 "color": "red",
-                "value": 43.2
+                "value": 46
               }
             ]
           },
@@ -670,11 +670,11 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 90
               },
               {
                 "color": "red",
-                "value": 90
+                "value": 96
               }
             ]
           },
@@ -761,7 +761,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -771,6 +771,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
               }
             ]
           },
@@ -854,7 +862,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -864,6 +872,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 96
               }
             ]
           },
@@ -947,7 +963,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -957,6 +973,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 80
               }
             ]
           },
@@ -1040,7 +1064,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -1050,6 +1074,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 270
+              },
+              {
+                "color": "red",
+                "value": 310
               }
             ]
           },
@@ -1133,7 +1165,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -1143,6 +1175,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 42
+              },
+              {
+                "color": "red",
+                "value": 46
               }
             ]
           },
@@ -1236,7 +1276,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -1246,6 +1286,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
               }
             ]
           },
@@ -1329,7 +1377,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -1339,6 +1387,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 2100
+              },
+              {
+                "color": "red",
+                "value": 2700
               }
             ]
           },
@@ -1422,7 +1478,7 @@
               "mode": "none"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "line"
             }
           },
           "mappings": [],
@@ -1432,6 +1488,14 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 7700
+              },
+              {
+                "color": "red",
+                "value": 9900
               }
             ]
           },
@@ -1460,6 +1524,148 @@
           },
           "expr": "lact_gpu_clockspeed_hertz{clockspeed_type=\"memory\", gpu_id=~\"$gpu\"} / 1000000",
           "interval": "",
+          "legendFormat": "{{gpu_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Power Cap",
+      "id": 17,
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "min": 0,
+          "max": 450,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 350
+              },
+              {
+                "color": "red",
+                "value": 450
+              }
+            ]
+          },
+          "unit": "watts"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "text": {},
+        "graphMode": "none",
+        "colorMode": "value",
+        "showText": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "lact_gpu_power_usage_cap_watts{gpu_id=~\"$gpu\"}",
+          "legendFormat": "{{gpu_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Fan RPM",
+      "id": 18,
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "min": 0,
+          "max": 3000,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 2400
+              },
+              {
+                "color": "red",
+                "value": 2800
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "text": {},
+        "graphMode": "none",
+        "colorMode": "value",
+        "showText": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "lact_gpu_fan_speed_RPM{gpu_id=~\"$gpu\"}",
           "legendFormat": "{{gpu_id}}",
           "refId": "A"
         }
